@@ -1,75 +1,64 @@
-# React + TypeScript + Vite
+# Project Management
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A lightweight, web-based project management tool.
 
-Currently, two official plugins are available:
+## Tech stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Part     | Tech                                 |
+| -------- | ------------------------------------ |
+| Frontend | React 19, TypeScript, Vite           |
+| Backend  | Node.js, Express 5, TypeScript (tsx) |
+| Tooling  | pnpm workspaces, ESLint, Prettier    |
 
-## React Compiler
+## Prerequisites
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Node.js 22**: run `nvm use` in the project root to switch automatically
+- **pnpm 10**: version is pinned in `package.json` (`packageManager`)
 
-## Expanding the ESLint configuration
+## Getting started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+git clone https://github.com/deshario/project-management.git
+cd project-management
+pnpm install
+cp apps/api/.env.example apps/api/.env
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| App      | URL                   |
+| -------- | --------------------- |
+| Frontend | http://localhost:5173 |
+| Backend  | http://localhost:3000 |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+In dev, Vite proxies `/api/*` to the backend, so the frontend can call `fetch('/api/...')`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Scripts
 
+Run these from the project root:
+
+| Command             | Description                             |
+| ------------------- | --------------------------------------- |
+| `pnpm dev`          | Start frontend and backend together     |
+| `pnpm dev:web`      | Start only the frontend                 |
+| `pnpm dev:api`      | Start only the backend                  |
+| `pnpm build`        | Build both apps                         |
+| `pnpm format`       | Format all files with Prettier          |
+| `pnpm format:check` | Check formatting without changing files |
+
+## Project structure
+
+```
+project-management/
+├── apps/
+│   ├── web/              # React frontend (Vite)
+│   └── api/              # Express backend
+├── package.json          # Root scripts (runs both apps)
+└── pnpm-workspace.yaml   # Workspace config
+```
+
+## Adding dependencies
+
+```bash
+pnpm --filter web add <package>    # frontend
+pnpm --filter api add <package>    # backend
 ```
