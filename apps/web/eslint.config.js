@@ -22,4 +22,17 @@ export default defineConfig([
       },
     },
   },
+  {
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportDeclaration[source.value=/^@features\\//]',
+          message:
+            "Features must stay independent. Use relative imports within a feature and '@shared' for shared code.",
+        },
+      ],
+    },
+  },
 ])
