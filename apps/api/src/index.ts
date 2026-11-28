@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import { connectDB, disconnectDB } from './config/db.js'
 
 const app = express()
 app.use(cors())
@@ -9,9 +10,19 @@ app.get('/', (_req, res) => {
   res.json({ time: new Date().toISOString() })
 })
 
-const PORT = Number(process.env.PORT)
-if (!PORT) {
-  console.error('Missing PORT in .env')
-  process.exit(1)
+await connectDB(process.env.MONGODB_URI!)
+
+const server = app.listen(Number(process.env.PORT), () =>
+  console.log(`API running on http://localhost:${process.env.PORT}`),
+)
+
+function shutdown(signal: string) {
+  console.log(`${signal} received, shutting down`)
+  server.close(async () => {
+    await disconnectDB()
+    process.exit(0)
+  })
 }
-app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`))
+
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)
