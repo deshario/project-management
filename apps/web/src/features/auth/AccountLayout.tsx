@@ -1,9 +1,10 @@
 import { Card, Grid, NavLink, Stack, Title } from '@mantine/core'
-import { UserRound, type LucideIcon } from 'lucide-react'
+import { KeyRound, UserRound, type LucideIcon } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router'
 
 const sections: { label: string; icon: LucideIcon; to: string }[] = [
   { label: 'Profile', icon: UserRound, to: '/profile' },
+  { label: 'Password', icon: KeyRound, to: '/profile/password' },
 ]
 
 export function AccountLayout() {

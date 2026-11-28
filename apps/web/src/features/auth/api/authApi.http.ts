@@ -25,4 +25,9 @@ export const httpAuthApi: AuthApi = {
     request('/login', { method: 'POST', body: JSON.stringify(input) }),
   me: () => request('/me'),
   logout: () => request('/logout', { method: 'POST' }),
+  changePassword: (input) =>
+    request('/change-password', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
 }

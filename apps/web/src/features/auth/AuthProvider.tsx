@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { authApi } from './api/authApi'
-import type { LoginInput } from './api/types'
+import type { ChangePasswordInput, LoginInput } from './api/types'
 import { AuthContext, type AuthState } from './AuthContext'
 
 const GUEST: AuthState = { status: 'guest', user: null }
@@ -46,9 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const changePassword = useCallback(async (input: ChangePasswordInput) => {
+    const { user } = await authApi.changePassword(input)
+    setState({ status: 'authenticated', user })
+  }, [])
+
   const value = useMemo(
-    () => ({ ...state, login, logout }),
-    [state, login, logout],
+    () => ({ ...state, login, logout, changePassword }),
+    [state, login, logout, changePassword],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

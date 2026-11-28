@@ -111,4 +111,26 @@ export const mockAuthApi: AuthApi = {
     await delay()
     localStorage.removeItem(SESSION_KEY)
   },
+
+  async changePassword({ currentPassword, newPassword }) {
+    await delay()
+    const user = currentUser()
+    if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Please log in')
+    if (user.password !== currentPassword) {
+      throw new ApiError(
+        400,
+        'INVALID_CURRENT_PASSWORD',
+        'Current password is incorrect',
+      )
+    }
+
+    const updated: StoredUser = {
+      ...user,
+      password: newPassword,
+      updatedAt: new Date().toISOString(),
+    }
+    // loadUsers() may include the built-in demo user, so save the full list.
+    saveUsers(loadUsers().map((u) => (u.id === user.id ? updated : u)))
+    return { user: toPublic(updated) }
+  },
 }
