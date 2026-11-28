@@ -1,5 +1,6 @@
 import { createBrowserRouter, redirect } from 'react-router'
 import { AppLayout } from '@app/layout/AppLayout'
+import { AccountLayout } from '@features/auth/AccountLayout'
 import { LoginPage } from '@features/auth/LoginPage'
 import { RegisterPage } from '@features/auth/RegisterPage'
 import { GuestOnly, RequireAuth } from '@features/auth/RouteGuards'
@@ -7,6 +8,7 @@ import { BacklogPage } from '@features/backlog/BacklogPage'
 import { BoardPage } from '@features/board/BoardPage'
 import { ProjectSettingsPage } from '@features/projects/ProjectSettingsPage'
 import { ProjectsPage } from '@features/projects/ProjectsPage'
+import { ProfilePage } from '@features/auth/ProfilePage'
 import { SettingsPage } from '@features/settings/SettingsPage'
 import { ErrorPage } from '@shared/components/ErrorPage'
 import { NotFoundPage } from '@shared/components/NotFoundPage'
@@ -41,6 +43,11 @@ export const router = createBrowserRouter([
                 ],
               },
               { path: 'settings', Component: SettingsPage },
+              {
+                path: 'profile',
+                Component: AccountLayout,
+                children: [{ index: true, Component: ProfilePage }],
+              },
               { path: '*', Component: NotFoundPage },
             ],
           },

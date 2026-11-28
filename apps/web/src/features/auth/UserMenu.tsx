@@ -1,5 +1,6 @@
 import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core'
-import { LogOut } from 'lucide-react'
+import { LogOut, UserRound } from 'lucide-react'
+import { Link } from 'react-router'
 import { useAuth } from './useAuth'
 
 export function UserMenu() {
@@ -24,6 +25,13 @@ export function UserMenu() {
           </Text>
         </Menu.Label>
         <Menu.Divider />
+        <Menu.Item
+          component={Link}
+          to="/profile"
+          leftSection={<UserRound size={14} />}
+        >
+          Profile
+        </Menu.Item>
         <Menu.Item
           color="red"
           leftSection={<LogOut size={14} />}
