@@ -4,6 +4,7 @@ import type { AuthApi } from './types'
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api/auth${path}`, {
     ...init,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...init.headers },
   })
   const body = await res.json().catch(() => ({}))
@@ -20,4 +21,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const httpAuthApi: AuthApi = {
   register: (input) =>
     request('/register', { method: 'POST', body: JSON.stringify(input) }),
+  login: (input) =>
+    request('/login', { method: 'POST', body: JSON.stringify(input) }),
+  me: () => request('/me'),
+  logout: () => request('/logout', { method: 'POST' }),
 }

@@ -7,13 +7,13 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ApiError } from '@shared/api/ApiError'
 import { authApi } from './api/authApi'
-import type { RegisterInput, User } from './api/types'
+import type { RegisterInput } from './api/types'
 import { AuthLayout } from './AuthLayout'
+import type { LoginLocationState } from './LoginPage'
 import { validateEmail, validatePassword, validateUsername } from './validation'
 
 const FIELD_BY_ERROR: Record<string, keyof RegisterInput> = {
@@ -24,7 +24,7 @@ const FIELD_BY_ERROR: Record<string, keyof RegisterInput> = {
 export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [created, setCreated] = useState<User | null>(null)
+  const navigate = useNavigate()
 
   const form = useForm<RegisterInput>({
     mode: 'uncontrolled',
@@ -41,8 +41,13 @@ export function RegisterPage() {
     setFormError(null)
     try {
       const { user } = await authApi.register(values)
-      setCreated(user)
-      form.reset()
+      // The API doesn't log in on register, so send them to log in.
+      navigate('/login', {
+        state: {
+          email: user.email,
+          registered: true,
+        } satisfies LoginLocationState,
+      })
     } catch (err) {
       const field = err instanceof ApiError && FIELD_BY_ERROR[err.code]
       if (field) form.setFieldError(field, err.message)
@@ -66,11 +71,6 @@ export function RegisterPage() {
     >
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack>
-          {created && (
-            <Alert color="green" icon={<CircleCheck size={16} />}>
-              Account created for <b>{created.username}</b>.
-            </Alert>
-          )}
           {formError && <Alert color="red">{formError}</Alert>}
           <TextInput
             label="Email"

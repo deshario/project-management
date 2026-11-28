@@ -1,5 +1,6 @@
 import { createBrowserRouter, redirect } from 'react-router'
 import { AppLayout } from '@app/layout/AppLayout'
+import { LoginPage } from '@features/auth/LoginPage'
 import { RegisterPage } from '@features/auth/RegisterPage'
 import { BacklogPage } from '@features/backlog/BacklogPage'
 import { BoardPage } from '@features/board/BoardPage'
@@ -10,6 +11,7 @@ import { ErrorPage } from '@shared/components/ErrorPage'
 import { NotFoundPage } from '@shared/components/NotFoundPage'
 
 export const router = createBrowserRouter([
+  { path: '/login', Component: LoginPage, ErrorBoundary: ErrorPage },
   { path: '/register', Component: RegisterPage, ErrorBoundary: ErrorPage },
   {
     path: '/',
