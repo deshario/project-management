@@ -9,7 +9,7 @@ import {
 import { useForm } from '@mantine/form'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { demoCredentials } from './api/authApi'
 import type { LoginInput } from './api/types'
 import { AuthLayout } from './AuthLayout'
@@ -19,11 +19,12 @@ import { validateEmail } from './validation'
 export interface LoginLocationState {
   email?: string
   registered?: boolean
+  /** Page to return to after logging in (set by RequireAuth). */
+  from?: string
 }
 
 export function LoginPage() {
   const { login } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
   const state = (location.state ?? {}) as LoginLocationState
 
@@ -45,8 +46,8 @@ export function LoginPage() {
     setSubmitting(true)
     setFormError(null)
     try {
+      // GuestOnly redirects to `from` (or /projects) once we're logged in.
       await login(values)
-      navigate('/projects', { replace: true })
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err))
       setSubmitting(false)
