@@ -1,6 +1,7 @@
 import { Burger, Group, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { Zap } from 'lucide-react'
 import { Link } from 'react-router'
+import { UserMenu } from '@features/auth/UserMenu'
 import { ColorSchemeToggle } from '@shared/components/ColorSchemeToggle'
 
 interface HeaderProps {
@@ -34,6 +35,7 @@ export function Header({ mobileOpened, onToggleMobile }: HeaderProps) {
 
       <Group ml="auto" gap="sm" wrap="nowrap">
         <ColorSchemeToggle />
+        <UserMenu />
       </Group>
     </Group>
   )
