@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import { connectDB, disconnectDB } from './config/db.js'
+import { authRouter } from './features/auth/auth.routes.js'
 
 const app = express()
 app.use(cors())
@@ -9,6 +10,8 @@ app.use(express.json())
 app.get('/', (_req, res) => {
   res.json({ time: new Date().toISOString() })
 })
+
+app.use('/api/auth', authRouter)
 
 await connectDB(process.env.MONGODB_URI!)
 
