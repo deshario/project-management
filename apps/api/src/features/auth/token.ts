@@ -8,6 +8,7 @@ if (JWT_SECRET.length < 32) {
 }
 
 export const TOKEN_COOKIE_NAME = 'token'
+// 1 day, for JWT and cookie
 export const TOKEN_TTL_SECONDS = 60 * 60 * 24
 
 export const tokenCookieOptions: CookieOptions = {
@@ -15,7 +16,7 @@ export const tokenCookieOptions: CookieOptions = {
   sameSite: 'lax',
   secure: process.env.NODE_ENV === 'production',
   path: '/',
-  maxAge: TOKEN_TTL_SECONDS * 1000,
+  maxAge: TOKEN_TTL_SECONDS * 1000, // 1 day in ms
 }
 
 export function signToken(userId: string) {
