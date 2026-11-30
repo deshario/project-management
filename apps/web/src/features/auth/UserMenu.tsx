@@ -1,6 +1,7 @@
 import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core'
 import { LogOut, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
+import classes from './UserMenu.module.css'
 import { useAuth } from './useAuth'
 
 export function UserMenu() {
@@ -10,7 +11,7 @@ export function UserMenu() {
   return (
     <Menu position="bottom-end" width={220} withinPortal>
       <Menu.Target>
-        <UnstyledButton aria-label="Open user menu">
+        <UnstyledButton aria-label="Open user menu" className={classes.trigger}>
           <Avatar name={user.username} color="initials" radius="xl" size="md" />
         </UnstyledButton>
       </Menu.Target>

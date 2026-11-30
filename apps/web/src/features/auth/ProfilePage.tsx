@@ -15,7 +15,7 @@ import { useAuth } from './useAuth'
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 
-function CopyIcon({ value }: { value: string }) {
+function CopyIcon({ value, label }: { value: string; label: string }) {
   return (
     <CopyButton value={value} timeout={1500}>
       {({ copied, copy }) => (
@@ -25,7 +25,7 @@ function CopyIcon({ value }: { value: string }) {
             size="sm"
             color={copied ? 'teal' : 'gray'}
             onClick={copy}
-            aria-label="Copy user ID"
+            aria-label={label}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </ActionIcon>
@@ -73,22 +73,18 @@ export function ProfilePage() {
           size={88}
           radius={88}
           mb="xs"
+          className={classes.avatar}
           aria-hidden
         />
-        <Text fw={600} fz="lg">
-          {user.username}
-        </Text>
+        <Group gap={4} wrap="nowrap">
+          <Text fw={600} fz="lg">
+            {user.username}
+          </Text>
+          <CopyIcon value={user.username} label="Copy username" />
+        </Group>
       </div>
 
       <dl className={classes.details}>
-        <DetailRow label="User ID">
-          <Group gap={4} wrap="nowrap" justify="flex-end" component="span">
-            <Text component="span" ff="monospace" fz="sm" truncate>
-              {user.id}
-            </Text>
-            <CopyIcon value={user.id} />
-          </Group>
-        </DetailRow>
         <DetailRow label="Email">
           <span style={{ overflowWrap: 'anywhere' }}>{user.email}</span>
         </DetailRow>

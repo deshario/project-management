@@ -23,3 +23,19 @@
 .row:last-child {
   border-bottom: 0;
 }
+
+/* Same soft hover ring as the header avatar (display only, not a button). */
+.avatar {
+  transition: box-shadow 150ms ease;
+}
+
+.avatar:hover {
+  box-shadow: 0 0 0 4px
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar {
+    transition: none;
+  }
+}
