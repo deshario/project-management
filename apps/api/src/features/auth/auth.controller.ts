@@ -4,7 +4,7 @@ import { AuthErrorCode } from './auth.errors.js'
 import type { LoginInput, RegisterInput } from './auth.schema.js'
 import { loginUser, registerUser } from './auth.service.js'
 import { TOKEN_COOKIE_NAME, signToken, tokenCookieOptions } from './token.js'
-import type { UserModel } from './user.model.js'
+import { UserModel } from './user.model.js'
 
 const DUPLICATE_KEY_ERROR = 11000
 
@@ -66,4 +66,16 @@ export async function login(req: Request, res: Response) {
 export function logout(_req: Request, res: Response) {
   res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
   res.status(204).end()
+}
+
+export async function me(req: Request, res: Response) {
+  const user = await UserModel.findById(req.userId)
+  if (!user) {
+    res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
+    res.status(401).json({
+      error: { code: AuthErrorCode.UNAUTHENTICATED, message: 'Please log in' },
+    })
+    return
+  }
+  res.json({ user: toPublicUser(user) })
 }
