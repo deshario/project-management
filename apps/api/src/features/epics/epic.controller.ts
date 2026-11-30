@@ -7,12 +7,12 @@ export async function create(req: Request, res: Response) {
   res.status(201).json({ epic })
 }
 
-export async function listByProject(req: Request, res: Response) {
+export async function listByProject(req: Request<{ projectId: string }>, res: Response) {
   const epics = await epicService.getEpicsByProject(req.params.projectId)
   res.json({ epics })
 }
 
-export async function getById(req: Request, res: Response) {
+export async function getById(req: Request<{ id: string }>, res: Response) {
   const epic = await epicService.getEpicById(req.params.id)
   if (!epic) {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Epic not found' } })
@@ -21,7 +21,7 @@ export async function getById(req: Request, res: Response) {
   res.json({ epic })
 }
 
-export async function update(req: Request, res: Response) {
+export async function update(req: Request<{ id: string }>, res: Response) {
   const epic = await epicService.updateEpic(req.params.id, req.body as UpdateEpicInput)
   if (!epic) {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Epic not found' } })
@@ -30,7 +30,7 @@ export async function update(req: Request, res: Response) {
   res.json({ epic })
 }
 
-export async function remove(req: Request, res: Response) {
+export async function remove(req: Request<{ id: string }>, res: Response) {
   const epic = await epicService.deleteEpic(req.params.id)
   if (!epic) {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Epic not found' } })
