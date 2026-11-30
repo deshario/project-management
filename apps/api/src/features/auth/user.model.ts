@@ -26,6 +26,7 @@ const userSchema = new Schema(
     timestamps: true,
     toJSON: {
       transform: (_doc, ret) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, passwordHash, ...user } = ret
         return { id: String(_id), ...user }
       },
