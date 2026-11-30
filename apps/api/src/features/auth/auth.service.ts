@@ -13,7 +13,8 @@ export async function registerUser({
 
 export async function loginUser({ email, password }: LoginInput) {
   const user = await UserModel.findOne({ email }).select('+passwordHash')
-  const hash = user?.passwordHash as string | undefined
-  if (!user || !hash) return null
-  return (await verifyPassword(password, hash)) ? user : null
+  if (!user) return null
+
+  const isValid = await verifyPassword(password, user.passwordHash)
+  return isValid ? user : null
 }

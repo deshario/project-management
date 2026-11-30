@@ -25,7 +25,7 @@ const userSchema = new Schema(
   {
     timestamps: true,
     toJSON: {
-      transform: (_doc, ret) => {
+      transform: (_doc: unknown, ret: Record<string, unknown>) => {
         const { _id, __v, passwordHash, ...user } = ret
         return { id: String(_id), ...user }
       },
