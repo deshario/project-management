@@ -17,9 +17,12 @@ const DUPLICATE_ERRORS = {
   },
 }
 
-export async function register(req: Request, res: Response) {
+export async function register(
+  req: Request<Record<string, string>, unknown, RegisterInput>,
+  res: Response,
+) {
   try {
-    const user = await registerUser(req.body as RegisterInput)
+    const user = await registerUser(req.body)
     res.status(201).json({
       user: {
         id: user.id,
