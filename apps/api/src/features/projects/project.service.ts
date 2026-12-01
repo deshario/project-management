@@ -22,6 +22,15 @@ export function getProjectForMember(projectId: string, userId: string) {
     .populate('members', 'username email')
 }
 
+export async function getMemberRole(projectId: string, userId: string) {
+  const project = await ProjectModel.findOne({
+    _id: projectId,
+    members: userId,
+  }).select('owner')
+  if (!project) return null
+  return String(project.owner) === userId ? 'owner' : 'member'
+}
+
 export function updateProject(projectId: string, input: UpdateProjectInput) {
   return ProjectModel.findByIdAndUpdate(projectId, input, { new: true })
 }
