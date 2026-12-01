@@ -29,6 +29,5 @@ export interface AuthApi {
   login(input: LoginInput): Promise<{ user: User }>
   me(): Promise<{ user: User }>
   logout(): Promise<void>
-  /** Not in the backend yet; returns the user with a fresh updatedAt. */
   changePassword(input: ChangePasswordInput): Promise<{ user: User }>
 }

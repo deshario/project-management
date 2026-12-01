@@ -10,7 +10,6 @@ import { useForm } from '@mantine/form'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { demoCredentials } from './api/authApi'
 import type { LoginInput } from './api/types'
 import { AuthLayout } from './AuthLayout'
 import { useAuth } from './useAuth'
@@ -33,9 +32,7 @@ export function LoginPage() {
 
   const form = useForm<LoginInput>({
     mode: 'uncontrolled',
-    initialValues: state.email
-      ? { email: state.email, password: '' }
-      : { email: '', password: '', ...demoCredentials },
+    initialValues: { email: state.email ?? '', password: '' },
     validate: {
       email: validateEmail,
       password: (v) => (v ? null : 'Password is required'),
