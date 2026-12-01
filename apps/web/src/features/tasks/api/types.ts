@@ -40,5 +40,6 @@ export interface CreateTaskInput {
 export interface TasksApi {
   listByProject(projectId: string): Promise<{ tasks: Task[] }>
   create(input: CreateTaskInput): Promise<{ task: unknown }>
+  updateStatus(id: string, status: TaskStatus): Promise<{ task: unknown }>
   projectMembers(projectId: string): Promise<UserRef[]>
 }

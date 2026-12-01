@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { tasksApi } from './api/tasksApi'
-import type { Task } from './api/types'
+import type { Task, TaskStatus } from './api/types'
 
 export type TasksState =
   | { status: 'loading' }
@@ -18,6 +18,20 @@ export function useProjectTasks(projectId: string) {
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
+  }, [])
+
+  const setTaskStatus = useCallback((taskId: string, status: TaskStatus) => {
+    setState((current) => {
+      if (current.status !== 'ready') {
+        return current
+      }
+
+      const tasks = current.tasks.map((task) =>
+        task.id === taskId ? { ...task, status } : task,
+      )
+
+      return { status: 'ready', tasks }
+    })
   }, [])
 
   useEffect(() => {
@@ -43,5 +57,5 @@ export function useProjectTasks(projectId: string) {
     }
   }, [projectId, reloadKey])
 
-  return { state, retry, reload }
+  return { state, retry, reload, setTaskStatus }
 }
