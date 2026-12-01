@@ -17,6 +17,7 @@ import type { Task, TaskList } from './api/types'
 import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
 import { ListHeader } from './ListHeader'
+import { TaskDetailsModal } from './TaskDetailsModal'
 import { byRank, rankBetween } from './ranking'
 import { toggleCompleted } from './toggleCompleted'
 import { useProjectLists } from './useProjectLists'
@@ -53,7 +54,8 @@ function Board({
 }) {
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { lists, setLists } = useProjectLists(projectId)
-  const { ownerId } = useProjectTeam(projectId)
+  const { ownerId, members } = useProjectTeam(projectId)
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [error, setError] = useState<BoardError | null>(null)
   const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
   const isOwner = ownerId === currentUserId
@@ -177,6 +179,7 @@ function Board({
   }
 
   const deleteCount = listToDelete ? tasksIn(listToDelete.id).length : 0
+  const openTask = state.tasks.find(({ id }) => id === openTaskId)
 
   return (
     <Stack>
@@ -202,6 +205,7 @@ function Board({
               allTasks={state.tasks}
               onDropTask={moveTask}
               onToggleComplete={completeTask}
+              onOpenTask={(task) => setOpenTaskId(task.id)}
               header={
                 <ListHeader
                   list={list}
@@ -220,6 +224,23 @@ function Board({
           {isOwner && <AddListColumn onAdd={addList} />}
         </Group>
       </ScrollArea>
+
+      {openTask && (
+        <TaskDetailsModal
+          key={openTask.id}
+          task={openTask}
+          members={members}
+          onClose={() => setOpenTaskId(null)}
+          onSaved={(changes) => {
+            patchTask(openTask.id, changes)
+            setOpenTaskId(null)
+          }}
+          onDeleted={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
+        />
+      )}
 
       <ConfirmModal
         opened={listToDelete !== null}

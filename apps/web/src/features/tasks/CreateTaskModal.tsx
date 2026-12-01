@@ -1,40 +1,15 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Select,
-  SimpleGrid,
-  Stack,
-  TextInput,
-  Textarea,
-} from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { tasksApi } from './api/tasksApi'
-import type { TaskPriority, UserRef } from './api/types'
-import { PRIORITY_LABELS } from './taskLabels'
-import { validateTaskDescription, validateTaskTitle } from './validation'
-
-interface FormValues {
-  title: string
-  description: string
-  priority: TaskPriority
-  assignee: string | null
-  dueDate: string
-}
-
-const INITIAL_VALUES: FormValues = {
-  title: '',
-  description: '',
-  priority: 'medium',
-  assignee: null,
-  dueDate: '',
-}
-
-const PRIORITY_OPTIONS = Object.entries(PRIORITY_LABELS).map(
-  ([value, { label }]) => ({ value, label }),
-)
+import type { UserRef } from './api/types'
+import {
+  EMPTY_TASK_FORM,
+  taskFormValidation,
+  toDueDate,
+  type TaskFormValues,
+} from './taskForm'
+import { TaskFormFields } from './TaskFormFields'
 
 interface CreateTaskModalProps {
   projectId: string
@@ -54,19 +29,11 @@ export function CreateTaskModal({
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
-  const form = useForm<FormValues>({
+  const form = useForm<TaskFormValues>({
     mode: 'uncontrolled',
-    initialValues: INITIAL_VALUES,
-    validate: {
-      title: validateTaskTitle,
-      description: validateTaskDescription,
-    },
+    initialValues: EMPTY_TASK_FORM,
+    validate: taskFormValidation,
   })
-
-  const memberOptions = members.map((member) => ({
-    value: member.id,
-    label: member.username,
-  }))
 
   function handleClose() {
     if (submitting) {
@@ -78,7 +45,7 @@ export function CreateTaskModal({
     onClose()
   }
 
-  async function handleSubmit(values: FormValues) {
+  async function handleSubmit(values: TaskFormValues) {
     setSubmitting(true)
     setFormError(null)
     try {
@@ -88,9 +55,7 @@ export function CreateTaskModal({
         description: values.description,
         priority: values.priority,
         assignee: values.assignee ?? undefined,
-        dueDate: values.dueDate
-          ? new Date(values.dueDate).toISOString()
-          : undefined,
+        dueDate: toDueDate(values.dueDate) ?? undefined,
       })
       form.reset()
       onCreated()
@@ -106,45 +71,7 @@ export function CreateTaskModal({
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack>
           {formError && <Alert color="red">{formError}</Alert>}
-          <TextInput
-            label="Title"
-            withAsterisk
-            data-autofocus
-            maxLength={200}
-            key={form.key('title')}
-            {...form.getInputProps('title')}
-          />
-          <Textarea
-            label="Description"
-            autosize
-            minRows={3}
-            maxLength={2000}
-            key={form.key('description')}
-            {...form.getInputProps('description')}
-          />
-          <SimpleGrid cols={{ base: 1, sm: 3 }}>
-            <Select
-              label="Priority"
-              data={PRIORITY_OPTIONS}
-              allowDeselect={false}
-              key={form.key('priority')}
-              {...form.getInputProps('priority')}
-            />
-            <Select
-              label="Assignee"
-              placeholder="Unassigned"
-              data={memberOptions}
-              clearable
-              key={form.key('assignee')}
-              {...form.getInputProps('assignee')}
-            />
-            <TextInput
-              label="Due date"
-              type="date"
-              key={form.key('dueDate')}
-              {...form.getInputProps('dueDate')}
-            />
-          </SimpleGrid>
+          <TaskFormFields form={form} members={members} />
           <Group justify="flex-end">
             <Button
               variant="default"

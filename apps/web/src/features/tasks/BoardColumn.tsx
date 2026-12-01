@@ -27,6 +27,7 @@ interface BoardColumnProps {
   allTasks: Task[]
   onDropTask: (task: Task, listId: string, dropIndex: number) => void
   onToggleComplete: (task: Task) => void
+  onOpenTask: (task: Task) => void
 }
 
 export function BoardColumn({
@@ -36,6 +37,7 @@ export function BoardColumn({
   allTasks,
   onDropTask,
   onToggleComplete,
+  onOpenTask,
 }: BoardColumnProps) {
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const cardsRef = useRef<HTMLDivElement>(null)
@@ -95,7 +97,11 @@ export function BoardColumn({
         {tasks.map((task, index) => (
           <div key={task.id}>
             {dropIndex === index && <DropMarker />}
-            <TaskCard task={task} onToggleComplete={onToggleComplete} />
+            <TaskCard
+              task={task}
+              onToggleComplete={onToggleComplete}
+              onOpen={onOpenTask}
+            />
           </div>
         ))}
         {dropIndex === tasks.length && <DropMarker />}
@@ -119,9 +125,11 @@ function DropMarker() {
 function TaskCard({
   task,
   onToggleComplete,
+  onOpen,
 }: {
   task: Task
   onToggleComplete: (task: Task) => void
+  onOpen: (task: Task) => void
 }) {
   const priority = PRIORITY_LABELS[task.priority]
 
@@ -136,6 +144,7 @@ function TaskCard({
       padding="sm"
       draggable
       onDragStart={handleDragStart}
+      onClick={() => onOpen(task)}
       style={{ cursor: 'grab' }}
       data-task-id={task.id}
     >

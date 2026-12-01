@@ -20,6 +20,7 @@ import type { Task } from './api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
 import { PRIORITY_LABELS } from './taskLabels'
+import { TaskDetailsModal } from './TaskDetailsModal'
 import { TaskTitle } from './TaskTitle'
 import { toggleCompleted } from './toggleCompleted'
 import { useProjectTeam } from './useProjectTeam'
@@ -41,6 +42,11 @@ function Backlog({ projectId }: { projectId: string }) {
   const { members } = useProjectTeam(projectId)
   const [createOpened, createModal] = useDisclosure(false)
   const [error, setError] = useState<string | null>(null)
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const openTask =
+    state.status === 'ready'
+      ? state.tasks.find(({ id }) => id === openTaskId)
+      : undefined
 
   async function completeTask(task: Task) {
     setError(null)
@@ -79,7 +85,24 @@ function Backlog({ projectId }: { projectId: string }) {
         state={state}
         onRetry={retry}
         onToggleComplete={completeTask}
+        onOpenTask={(task) => setOpenTaskId(task.id)}
       />
+      {openTask && (
+        <TaskDetailsModal
+          key={openTask.id}
+          task={openTask}
+          members={members}
+          onClose={() => setOpenTaskId(null)}
+          onSaved={(changes) => {
+            patchTask(openTask.id, changes)
+            setOpenTaskId(null)
+          }}
+          onDeleted={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
+        />
+      )}
       <CreateTaskModal
         projectId={projectId}
         members={members}
@@ -95,10 +118,12 @@ function BacklogContent({
   state,
   onRetry,
   onToggleComplete,
+  onOpenTask,
 }: {
   state: TasksState
   onRetry: () => void
   onToggleComplete: (task: Task) => void
+  onOpenTask: (task: Task) => void
 }) {
   if (state.status === 'loading') {
     return (
@@ -148,6 +173,7 @@ function BacklogContent({
               key={task.id}
               task={task}
               onToggleComplete={onToggleComplete}
+              onOpen={onOpenTask}
             />
           ))}
         </Table.Tbody>
@@ -159,14 +185,20 @@ function BacklogContent({
 function TaskRow({
   task,
   onToggleComplete,
+  onOpen,
 }: {
   task: Task
   onToggleComplete: (task: Task) => void
+  onOpen: (task: Task) => void
 }) {
   const priority = PRIORITY_LABELS[task.priority]
 
   return (
-    <Table.Tr>
+    <Table.Tr
+      onClick={() => onOpen(task)}
+      style={{ cursor: 'pointer' }}
+      data-task-id={task.id}
+    >
       <Table.Td>
         <Group gap="xs" wrap="nowrap">
           <CompleteCheckbox task={task} onToggle={onToggleComplete} />

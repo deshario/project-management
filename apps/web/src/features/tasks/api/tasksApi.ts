@@ -5,6 +5,12 @@ export const tasksApi: TasksApi = {
   listByProject: (projectId) => request(`/projects/${projectId}/tasks`),
   create: (input) =>
     request('/tasks', { method: 'POST', body: JSON.stringify(input) }),
+  update: (id, changes) =>
+    request(`/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
   setCompleted: (id, completed) =>
     request(`/tasks/${id}`, {
       method: 'PATCH',

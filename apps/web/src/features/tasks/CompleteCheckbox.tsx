@@ -21,6 +21,7 @@ export function CompleteCheckbox({
           ? `Mark ${task.title} as not completed`
           : `Complete ${task.title}`
       }
+      onClick={(event) => event.stopPropagation()}
       onChange={() => onToggle(task)}
     />
   )
