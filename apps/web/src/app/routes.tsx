@@ -1,33 +1,60 @@
 import { createBrowserRouter, redirect } from 'react-router'
 import { AppLayout } from '@app/layout/AppLayout'
+import { AccountLayout } from '@features/auth/AccountLayout'
+import { LoginPage } from '@features/auth/LoginPage'
+import { PasswordPage } from '@features/auth/PasswordPage'
+import { RegisterPage } from '@features/auth/RegisterPage'
+import { GuestOnly, RequireAuth } from '@features/auth/RouteGuards'
 import { BacklogPage } from '@features/backlog/BacklogPage'
 import { BoardPage } from '@features/board/BoardPage'
 import { ProjectSettingsPage } from '@features/projects/ProjectSettingsPage'
 import { ProjectsPage } from '@features/projects/ProjectsPage'
+import { ProfilePage } from '@features/auth/ProfilePage'
 import { SettingsPage } from '@features/settings/SettingsPage'
 import { ErrorPage } from '@shared/components/ErrorPage'
 import { NotFoundPage } from '@shared/components/NotFoundPage'
 
 export const router = createBrowserRouter([
   {
-    path: '/',
-    Component: AppLayout,
+    Component: GuestOnly,
+    ErrorBoundary: ErrorPage,
+    children: [
+      { path: '/login', Component: LoginPage },
+      { path: '/register', Component: RegisterPage },
+    ],
+  },
+  {
+    Component: RequireAuth,
     children: [
       {
-        ErrorBoundary: ErrorPage,
+        path: '/',
+        Component: AppLayout,
         children: [
-          { index: true, loader: () => redirect('/projects') },
-          { path: 'projects', Component: ProjectsPage },
           {
-            path: 'projects/:projectId',
+            ErrorBoundary: ErrorPage,
             children: [
-              { path: 'board', Component: BoardPage },
-              { path: 'backlog', Component: BacklogPage },
-              { path: 'settings', Component: ProjectSettingsPage },
+              { index: true, loader: () => redirect('/projects') },
+              { path: 'projects', Component: ProjectsPage },
+              {
+                path: 'projects/:projectId',
+                children: [
+                  { path: 'board', Component: BoardPage },
+                  { path: 'backlog', Component: BacklogPage },
+                  { path: 'settings', Component: ProjectSettingsPage },
+                ],
+              },
+              { path: 'settings', Component: SettingsPage },
+              {
+                path: 'profile',
+                Component: AccountLayout,
+                children: [
+                  { index: true, Component: ProfilePage },
+                  { path: 'password', Component: PasswordPage },
+                ],
+              },
+              { path: '*', Component: NotFoundPage },
             ],
           },
-          { path: 'settings', Component: SettingsPage },
-          { path: '*', Component: NotFoundPage },
         ],
       },
     ],

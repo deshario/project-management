@@ -1,0 +1,33 @@
+.trigger {
+  display: block;
+  border-radius: 50%;
+  transition:
+    box-shadow 150ms ease,
+    transform 100ms ease;
+}
+
+.trigger:hover,
+.trigger[data-expanded] {
+  box-shadow: 0 0 0 3px
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
+.trigger:active {
+  transform: scale(0.94);
+}
+
+/* Keyboard focus gets the brand ring instead of the grey hover ring. */
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--mantine-primary-color-filled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger {
+    transition: none;
+  }
+
+  .trigger:active {
+    transform: none;
+  }
+}

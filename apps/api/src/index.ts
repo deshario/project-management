@@ -1,6 +1,8 @@
 import express from 'express'
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
 import { connectDB, disconnectDB } from './config/db.js'
+import { env } from './config/env.js'
 import { authRouter } from './features/auth/auth.routes.js'
 import { projectRouter } from './features/projects/project.routes.js'
 import { taskRouter } from './features/tasks/task.routes.js'
@@ -11,6 +13,7 @@ import { sprintRouter } from './features/sprints/sprint.routes.js'
 const app = express()
 app.use(cors())
 app.use(express.json())
+app.use(cookieParser())
 
 app.get('/', (_req, res) => {
   res.json({ time: new Date().toISOString() })
@@ -23,10 +26,10 @@ app.use('/api/comments', commentRouter)
 app.use('/api/epics', epicRouter)
 app.use('/api/sprints', sprintRouter)
 
-await connectDB(process.env.MONGODB_URI!)
+await connectDB(env.MONGODB_URI)
 
-const server = app.listen(Number(process.env.PORT), () =>
-  console.log(`API running on http://localhost:${process.env.PORT}`),
+const server = app.listen(env.PORT, () =>
+  console.log(`API running on http://localhost:${env.PORT}`),
 )
 
 function shutdown(signal: string) {
