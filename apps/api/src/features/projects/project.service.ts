@@ -1,6 +1,8 @@
 import { isObjectIdOrHexString } from 'mongoose'
 import { UserModel } from '../auth/user.model.js'
+import { TaskListModel } from '../taskLists/taskList.model.js'
 import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
+import { deleteTasksInProject } from '../tasks/task.service.js'
 import { ProjectErrorCode } from './project.errors.js'
 import { ProjectModel } from './project.model.js'
 import type {
@@ -59,8 +61,15 @@ export function updateProject(projectId: string, input: UpdateProjectInput) {
   return ProjectModel.findByIdAndUpdate(projectId, input, { new: true })
 }
 
-export function deleteProject(projectId: string) {
-  return ProjectModel.findByIdAndDelete(projectId)
+export async function deleteProject(projectId: string) {
+  const project = await ProjectModel.findByIdAndDelete(projectId)
+
+  if (project) {
+    await deleteTasksInProject(projectId)
+    await TaskListModel.deleteMany({ project: projectId })
+  }
+
+  return project
 }
 
 export async function addMemberByEmail(projectId: string, email: string) {

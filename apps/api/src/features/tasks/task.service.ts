@@ -1,5 +1,6 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import { isObjectIdOrHexString } from 'mongoose'
+import { CommentModel } from '../comments/comment.model.js'
 import { TaskListModel } from '../taskLists/taskList.model.js'
 import { TaskErrorCode } from './task.errors.js'
 import { TaskModel } from './task.model.js'
@@ -78,8 +79,30 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
   return { ok: true as const, task: updatedTask }
 }
 
-export function deleteTask(taskId: string) {
-  return TaskModel.findByIdAndDelete(taskId)
+export async function deleteTask(taskId: string) {
+  const task = await TaskModel.findByIdAndDelete(taskId)
+
+  if (task) {
+    await CommentModel.deleteMany({ task: task._id })
+  }
+
+  return task
+}
+
+async function deleteTasksMatching(
+  filter: { list: string } | { project: string },
+) {
+  const taskIds = await TaskModel.find(filter).distinct('_id')
+  await CommentModel.deleteMany({ task: { $in: taskIds } })
+  await TaskModel.deleteMany({ _id: { $in: taskIds } })
+}
+
+export function deleteTasksInList(listId: string) {
+  return deleteTasksMatching({ list: listId })
+}
+
+export function deleteTasksInProject(projectId: string) {
+  return deleteTasksMatching({ project: projectId })
 }
 
 export function getTasksBySprint(sprintId: string) {
