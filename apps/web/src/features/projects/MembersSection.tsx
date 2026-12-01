@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Avatar,
   Badge,
   Card,
@@ -7,9 +8,13 @@ import {
   Stack,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core'
+import { UserMinus } from 'lucide-react'
 import { useState } from 'react'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { AddMemberForm } from './AddMemberForm'
+import { projectsApi } from './api/projectsApi'
 import type { UserRef } from './api/types'
 
 interface MembersSectionProps {
@@ -28,6 +33,20 @@ export function MembersSection({
   canManage,
 }: MembersSectionProps) {
   const [members, setMembers] = useState(initialMembers)
+  const [memberToRemove, setMemberToRemove] = useState<UserRef | null>(null)
+
+  async function removeMember() {
+    if (!memberToRemove) {
+      return
+    }
+
+    const { project } = await projectsApi.removeMember(
+      projectId,
+      memberToRemove.id,
+    )
+    setMembers(project.members)
+    setMemberToRemove(null)
+  }
 
   return (
     <Card withBorder padding="lg">
@@ -58,10 +77,36 @@ export function MembersSection({
                   Owner
                 </Badge>
               )}
+              {canManage && member.id !== ownerId && (
+                <Tooltip label="Remove member">
+                  <ActionIcon
+                    variant="subtle"
+                    color="red"
+                    ml="auto"
+                    aria-label={`Remove ${member.username}`}
+                    onClick={() => setMemberToRemove(member)}
+                  >
+                    <UserMinus size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
             </Group>
           ))}
         </Stack>
       </Stack>
+
+      <ConfirmModal
+        opened={memberToRemove !== null}
+        title="Remove member"
+        message={
+          <>
+            Remove <b>{memberToRemove?.username}</b> from this project?
+          </>
+        }
+        confirmLabel="Remove"
+        onConfirm={removeMember}
+        onClose={() => setMemberToRemove(null)}
+      />
     </Card>
   )
 }

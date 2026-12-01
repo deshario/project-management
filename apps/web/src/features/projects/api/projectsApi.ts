@@ -17,4 +17,8 @@ export const projectsApi: ProjectsApi = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
+  removeMember: (id, userId) =>
+    request(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
+  leave: (id, userId) =>
+    request(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
 }

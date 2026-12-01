@@ -19,6 +19,7 @@ import { CircleCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '@shared/api/ApiError'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
 import { DeleteProjectModal } from './DeleteProjectModal'
@@ -137,6 +138,12 @@ function SettingsContent({
   const navigate = useNavigate()
   const [name, setName] = useState(project.name)
   const [deleteOpened, deleteModal] = useDisclosure(false)
+  const [leaveOpened, leaveModal] = useDisclosure(false)
+
+  async function leaveProject() {
+    await projectsApi.leave(project.id, currentUserId)
+    navigate('/projects', { replace: true })
+  }
 
   return (
     <Stack gap="lg">
@@ -156,7 +163,21 @@ function SettingsContent({
         canManage={isOwner}
       />
 
-      {isOwner && <DangerZone onDelete={deleteModal.open} />}
+      {isOwner ? (
+        <DangerZone
+          action="Delete this project"
+          description="Permanently delete this project. This can't be undone."
+          buttonLabel="Delete project"
+          onClick={deleteModal.open}
+        />
+      ) : (
+        <DangerZone
+          action="Leave this project"
+          description="You'll lose access until the owner adds you again."
+          buttonLabel="Leave project"
+          onClick={leaveModal.open}
+        />
+      )}
 
       <DeleteProjectModal
         project={{ id: project.id, name }}
@@ -164,11 +185,37 @@ function SettingsContent({
         onClose={deleteModal.close}
         onDeleted={() => navigate('/projects', { replace: true })}
       />
+
+      <ConfirmModal
+        opened={leaveOpened}
+        title="Leave project"
+        message={
+          <>
+            Leave <b>{name}</b>? You'll lose access until the owner adds you
+            again.
+          </>
+        }
+        confirmLabel="Leave project"
+        onConfirm={leaveProject}
+        onClose={leaveModal.close}
+      />
     </Stack>
   )
 }
 
-function DangerZone({ onDelete }: { onDelete: () => void }) {
+interface DangerZoneProps {
+  action: string
+  description: string
+  buttonLabel: string
+  onClick: () => void
+}
+
+function DangerZone({
+  action,
+  description,
+  buttonLabel,
+  onClick,
+}: DangerZoneProps) {
   return (
     <Card
       withBorder
@@ -181,19 +228,19 @@ function DangerZone({ onDelete }: { onDelete: () => void }) {
       <Group justify="space-between" wrap="nowrap" gap="md">
         <div>
           <Text size="sm" fw={500}>
-            Delete this project
+            {action}
           </Text>
           <Text size="sm" c="dimmed">
-            Permanently delete this project. This can't be undone.
+            {description}
           </Text>
         </div>
         <Button
           color="red"
           variant="outline"
-          onClick={onDelete}
+          onClick={onClick}
           style={{ flexShrink: 0 }}
         >
-          Delete project
+          {buttonLabel}
         </Button>
       </Group>
     </Card>
