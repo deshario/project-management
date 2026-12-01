@@ -1,7 +1,10 @@
 import { generateKeyBetween } from 'fractional-indexing'
-import type { Task } from './api/types'
 
-export function byRank(a: Task, b: Task) {
+interface Ranked {
+  rank: string
+}
+
+export function byRank(a: Ranked, b: Ranked) {
   if (a.rank === b.rank) {
     return 0
   }
@@ -9,6 +12,6 @@ export function byRank(a: Task, b: Task) {
   return a.rank < b.rank ? -1 : 1
 }
 
-export function rankBetween(before: Task | undefined, after: Task | undefined) {
+export function rankBetween(before?: Ranked, after?: Ranked) {
   return generateKeyBetween(before?.rank ?? null, after?.rank ?? null)
 }

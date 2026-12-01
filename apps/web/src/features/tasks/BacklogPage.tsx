@@ -18,7 +18,7 @@ import { useParams } from 'react-router'
 import type { Task } from './api/types'
 import { CreateTaskModal } from './CreateTaskModal'
 import { PRIORITY_LABELS } from './taskLabels'
-import { useProjectMembers } from './useProjectMembers'
+import { useProjectTeam } from './useProjectTeam'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -34,7 +34,7 @@ export function BacklogPage() {
 
 function Backlog({ projectId }: { projectId: string }) {
   const { state, retry, reload } = useProjectTasks(projectId)
-  const members = useProjectMembers(projectId)
+  const { members } = useProjectTeam(projectId)
   const [createOpened, createModal] = useDisclosure(false)
 
   function handleCreated() {

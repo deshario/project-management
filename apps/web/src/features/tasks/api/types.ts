@@ -51,5 +51,14 @@ export interface TasksApi {
     placement: { list: string | null; rank?: string },
   ): Promise<{ task: unknown }>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
-  projectMembers(projectId: string): Promise<UserRef[]>
+  projectTeam(
+    projectId: string,
+  ): Promise<{ ownerId: string; members: UserRef[] }>
+  createList(projectId: string, name: string): Promise<{ list: TaskList }>
+  updateList(
+    projectId: string,
+    listId: string,
+    changes: { name?: string; rank?: string },
+  ): Promise<{ list: TaskList }>
+  deleteList(projectId: string, listId: string): Promise<void>
 }

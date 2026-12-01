@@ -25,5 +25,5 @@ export function useProjectLists(projectId: string) {
     }
   }, [projectId])
 
-  return lists
+  return { lists, setLists }
 }

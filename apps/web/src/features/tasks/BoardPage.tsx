@@ -1,49 +1,82 @@
 import {
   Alert,
-  Avatar,
-  Badge,
-  Box,
   Button,
-  Card,
   Center,
   Group,
   Loader,
-  Paper,
   ScrollArea,
   Stack,
   Text,
   Title,
 } from '@mantine/core'
-import { useRef, useState, type DragEvent } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from './api/tasksApi'
 import type { Task, TaskList } from './api/types'
+import { AddListColumn } from './AddListColumn'
+import { BoardColumn } from './BoardColumn'
+import { ListHeader } from './ListHeader'
 import { byRank, rankBetween } from './ranking'
-import { PRIORITY_LABELS } from './taskLabels'
 import { useProjectLists } from './useProjectLists'
 import { useProjectTasks } from './useProjectTasks'
+import { useProjectTeam } from './useProjectTeam'
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
-
-export function BoardPage() {
-  const { projectId = '' } = useParams()
-
-  return <Board key={projectId} projectId={projectId} />
+interface BoardError {
+  title: string
+  message: string
 }
 
-function Board({ projectId }: { projectId: string }) {
-  const { state, retry, setTaskPlacement } = useProjectTasks(projectId)
-  const lists = useProjectLists(projectId)
-  const [moveError, setMoveError] = useState<string | null>(null)
+function errorMessage(err: unknown) {
+  return err instanceof Error ? err.message : String(err)
+}
+
+export function BoardPage({ currentUserId }: { currentUserId: string }) {
+  const { projectId = '' } = useParams()
+
+  return (
+    <Board
+      key={projectId}
+      projectId={projectId}
+      currentUserId={currentUserId}
+    />
+  )
+}
+
+function Board({
+  projectId,
+  currentUserId,
+}: {
+  projectId: string
+  currentUserId: string
+}) {
+  const { state, retry, reload, setTaskPlacement } = useProjectTasks(projectId)
+  const { lists, setLists } = useProjectLists(projectId)
+  const { ownerId } = useProjectTeam(projectId)
+  const [error, setError] = useState<BoardError | null>(null)
+  const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
+  const isOwner = ownerId === currentUserId
+  const sortedLists = [...(lists ?? [])].sort(byRank)
 
   const tasksIn = (listId: string) =>
     state.status === 'ready'
       ? state.tasks.filter((task) => task.list === listId).sort(byRank)
       : []
+
+  async function run(title: string, action: () => Promise<void>) {
+    setError(null)
+    try {
+      await action()
+    } catch (err) {
+      setError({ title, message: errorMessage(err) })
+    }
+  }
+
+  function replaceList(updated: TaskList) {
+    setLists((current) =>
+      (current ?? []).map((list) => (list.id === updated.id ? updated : list)),
+    )
+  }
 
   async function moveTask(task: Task, listId: string, dropIndex: number) {
     const shownTasks = tasksIn(listId)
@@ -62,14 +95,59 @@ function Board({ projectId }: { projectId: string }) {
       otherTasks[targetIndex],
     )
 
-    setMoveError(null)
     setTaskPlacement(task.id, listId, rank)
-    try {
-      await tasksApi.move(task.id, { list: listId, rank })
-    } catch (err) {
-      setTaskPlacement(task.id, task.list, task.rank)
-      setMoveError(err instanceof Error ? err.message : String(err))
+    await run("Couldn't move task", async () => {
+      try {
+        await tasksApi.move(task.id, { list: listId, rank })
+      } catch (err) {
+        setTaskPlacement(task.id, task.list, task.rank)
+        throw err
+      }
+    })
+  }
+
+  function addList(name: string) {
+    return run("Couldn't add list", async () => {
+      const { list } = await tasksApi.createList(projectId, name)
+      setLists((current) => [...(current ?? []), list])
+    })
+  }
+
+  function renameList(list: TaskList, name: string) {
+    return run("Couldn't rename list", async () => {
+      const { list: updated } = await tasksApi.updateList(projectId, list.id, {
+        name,
+      })
+      replaceList(updated)
+    })
+  }
+
+  function moveList(list: TaskList, direction: -1 | 1) {
+    const index = sortedLists.findIndex(({ id }) => id === list.id)
+    const rank =
+      direction === -1
+        ? rankBetween(sortedLists[index - 2], sortedLists[index - 1])
+        : rankBetween(sortedLists[index + 1], sortedLists[index + 2])
+
+    return run("Couldn't move list", async () => {
+      const { list: updated } = await tasksApi.updateList(projectId, list.id, {
+        rank,
+      })
+      replaceList(updated)
+    })
+  }
+
+  async function deleteList() {
+    if (!listToDelete) {
+      return
     }
+
+    await tasksApi.deleteList(projectId, listToDelete.id)
+    setLists((current) =>
+      (current ?? []).filter(({ id }) => id !== listToDelete.id),
+    )
+    setListToDelete(null)
+    reload()
   }
 
   if (state.status === 'loading' || lists === null) {
@@ -93,171 +171,65 @@ function Board({ projectId }: { projectId: string }) {
     )
   }
 
+  const deleteCount = listToDelete ? tasksIn(listToDelete.id).length : 0
+
   return (
     <Stack>
       <title>Board · Project Management</title>
       <Title order={2}>Board</Title>
-      {moveError && (
+      {error && (
         <Alert
           color="red"
-          title="Couldn't move task"
+          title={error.title}
           withCloseButton
-          onClose={() => setMoveError(null)}
+          onClose={() => setError(null)}
         >
-          {moveError}
+          {error.message}
         </Alert>
       )}
       <ScrollArea type="auto" offsetScrollbars>
         <Group align="flex-start" wrap="nowrap" gap="md">
-          {lists.map((list) => (
+          {sortedLists.map((list, index) => (
             <BoardColumn
               key={list.id}
               list={list}
               tasks={tasksIn(list.id)}
               allTasks={state.tasks}
               onDropTask={moveTask}
+              header={
+                <ListHeader
+                  list={list}
+                  taskCount={tasksIn(list.id).length}
+                  canManage={isOwner}
+                  canMoveLeft={index > 0}
+                  canMoveRight={index < sortedLists.length - 1}
+                  canDelete={sortedLists.length > 1}
+                  onRename={(name) => renameList(list, name)}
+                  onMove={(direction) => moveList(list, direction)}
+                  onDelete={() => setListToDelete(list)}
+                />
+              }
             />
           ))}
+          {isOwner && <AddListColumn onAdd={addList} />}
         </Group>
       </ScrollArea>
+
+      <ConfirmModal
+        opened={listToDelete !== null}
+        title="Delete list"
+        message={
+          <>
+            Delete <b>{listToDelete?.name}</b>
+            {deleteCount > 0 &&
+              ` and its ${deleteCount} ${deleteCount === 1 ? 'task' : 'tasks'}`}
+            ? This can't be undone.
+          </>
+        }
+        confirmLabel="Delete list"
+        onConfirm={deleteList}
+        onClose={() => setListToDelete(null)}
+      />
     </Stack>
-  )
-}
-
-interface BoardColumnProps {
-  list: TaskList
-  tasks: Task[]
-  allTasks: Task[]
-  onDropTask: (task: Task, listId: string, dropIndex: number) => void
-}
-
-function BoardColumn({ list, tasks, allTasks, onDropTask }: BoardColumnProps) {
-  const [dropIndex, setDropIndex] = useState<number | null>(null)
-  const cardsRef = useRef<HTMLDivElement>(null)
-
-  function indexAt(clientY: number) {
-    const cards = cardsRef.current?.querySelectorAll('[data-task-id]') ?? []
-    const index = [...cards].findIndex((card) => {
-      const { top, height } = card.getBoundingClientRect()
-
-      return clientY < top + height / 2
-    })
-
-    return index === -1 ? tasks.length : index
-  }
-
-  function handleDragOver(event: DragEvent) {
-    event.preventDefault()
-    setDropIndex(indexAt(event.clientY))
-  }
-
-  function handleDragLeave(event: DragEvent) {
-    const leftColumn =
-      !(event.relatedTarget instanceof Node) ||
-      !event.currentTarget.contains(event.relatedTarget)
-
-    if (leftColumn) {
-      setDropIndex(null)
-    }
-  }
-
-  function handleDrop(event: DragEvent) {
-    event.preventDefault()
-    const taskId = event.dataTransfer.getData('text/plain')
-    const task = allTasks.find((candidate) => candidate.id === taskId)
-    const index = indexAt(event.clientY)
-    setDropIndex(null)
-
-    if (task) {
-      onDropTask(task, list.id, index)
-    }
-  }
-
-  return (
-    <Paper
-      withBorder
-      p="sm"
-      radius="md"
-      w={280}
-      style={{ flexShrink: 0 }}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      data-list-id={list.id}
-    >
-      <Group justify="space-between" mb="sm" wrap="nowrap">
-        <Text size="sm" fw={600} truncate>
-          {list.name}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {tasks.length}
-        </Text>
-      </Group>
-      <Stack ref={cardsRef} gap="xs" mih={80}>
-        {tasks.map((task, index) => (
-          <div key={task.id}>
-            {dropIndex === index && <DropMarker />}
-            <TaskCard task={task} />
-          </div>
-        ))}
-        {dropIndex === tasks.length && <DropMarker />}
-      </Stack>
-    </Paper>
-  )
-}
-
-function DropMarker() {
-  return (
-    <Box
-      h={3}
-      mb={4}
-      bg="var(--mantine-primary-color-filled)"
-      style={{ borderRadius: 2 }}
-      data-drop-marker
-    />
-  )
-}
-
-function TaskCard({ task }: { task: Task }) {
-  const priority = PRIORITY_LABELS[task.priority]
-
-  function handleDragStart(event: DragEvent) {
-    event.dataTransfer.setData('text/plain', task.id)
-    event.dataTransfer.effectAllowed = 'move'
-  }
-
-  return (
-    <Card
-      withBorder
-      padding="sm"
-      draggable
-      onDragStart={handleDragStart}
-      style={{ cursor: 'grab' }}
-      data-task-id={task.id}
-    >
-      <Text size="sm" fw={500} lineClamp={2} mb="xs">
-        {task.title}
-      </Text>
-      <Group justify="space-between" wrap="nowrap">
-        <Group gap={6} wrap="nowrap">
-          <Badge variant="dot" color={priority.color} tt="none" size="sm">
-            {priority.label}
-          </Badge>
-          {task.dueDate && (
-            <Text size="xs" c="dimmed">
-              {dateFormat.format(new Date(task.dueDate))}
-            </Text>
-          )}
-        </Group>
-        {task.assignee && (
-          <Avatar
-            name={task.assignee.username}
-            color="initials"
-            size={24}
-            title={task.assignee.username}
-          />
-        )}
-      </Group>
-    </Card>
   )
 }

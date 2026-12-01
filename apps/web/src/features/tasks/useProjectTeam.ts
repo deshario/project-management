@@ -2,21 +2,26 @@ import { useEffect, useState } from 'react'
 import { tasksApi } from './api/tasksApi'
 import type { UserRef } from './api/types'
 
-export function useProjectMembers(projectId: string) {
-  const [members, setMembers] = useState<UserRef[]>([])
+interface ProjectTeam {
+  ownerId: string | null
+  members: UserRef[]
+}
+
+export function useProjectTeam(projectId: string) {
+  const [team, setTeam] = useState<ProjectTeam>({ ownerId: null, members: [] })
 
   useEffect(() => {
     let cancelled = false
     tasksApi
-      .projectMembers(projectId)
+      .projectTeam(projectId)
       .then((result) => {
         if (!cancelled) {
-          setMembers(result)
+          setTeam(result)
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setMembers([])
+          setTeam({ ownerId: null, members: [] })
         }
       })
 
@@ -25,5 +30,5 @@ export function useProjectMembers(projectId: string) {
     }
   }, [projectId])
 
-  return members
+  return team
 }

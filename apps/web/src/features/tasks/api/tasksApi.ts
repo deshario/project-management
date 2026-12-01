@@ -11,11 +11,23 @@ export const tasksApi: TasksApi = {
       body: JSON.stringify(placement),
     }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
-  projectMembers: async (projectId) => {
-    const { project } = await request<{ project: { members: UserRef[] } }>(
-      `/projects/${projectId}`,
-    )
+  projectTeam: async (projectId) => {
+    const { project } = await request<{
+      project: { owner: UserRef; members: UserRef[] }
+    }>(`/projects/${projectId}`)
 
-    return project.members
+    return { ownerId: project.owner.id, members: project.members }
   },
+  createList: (projectId, name) =>
+    request(`/projects/${projectId}/lists`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  updateList: (projectId, listId, changes) =>
+    request(`/projects/${projectId}/lists/${listId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  deleteList: (projectId, listId) =>
+    request(`/projects/${projectId}/lists/${listId}`, { method: 'DELETE' }),
 }

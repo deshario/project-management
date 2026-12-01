@@ -1,0 +1,157 @@
+import {
+  Avatar,
+  Badge,
+  Box,
+  Card,
+  Group,
+  Paper,
+  Stack,
+  Text,
+} from '@mantine/core'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
+import type { Task, TaskList } from './api/types'
+import { PRIORITY_LABELS } from './taskLabels'
+
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
+interface BoardColumnProps {
+  list: TaskList
+  header: ReactNode
+  tasks: Task[]
+  allTasks: Task[]
+  onDropTask: (task: Task, listId: string, dropIndex: number) => void
+}
+
+export function BoardColumn({
+  list,
+  header,
+  tasks,
+  allTasks,
+  onDropTask,
+}: BoardColumnProps) {
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const cardsRef = useRef<HTMLDivElement>(null)
+
+  function indexAt(clientY: number) {
+    const cards = cardsRef.current?.querySelectorAll('[data-task-id]') ?? []
+    const index = [...cards].findIndex((card) => {
+      const { top, height } = card.getBoundingClientRect()
+
+      return clientY < top + height / 2
+    })
+
+    return index === -1 ? tasks.length : index
+  }
+
+  function handleDragOver(event: DragEvent) {
+    event.preventDefault()
+    setDropIndex(indexAt(event.clientY))
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    const leftColumn =
+      !(event.relatedTarget instanceof Node) ||
+      !event.currentTarget.contains(event.relatedTarget)
+
+    if (leftColumn) {
+      setDropIndex(null)
+    }
+  }
+
+  function handleDrop(event: DragEvent) {
+    event.preventDefault()
+    const taskId = event.dataTransfer.getData('text/plain')
+    const task = allTasks.find((candidate) => candidate.id === taskId)
+    const index = indexAt(event.clientY)
+    setDropIndex(null)
+
+    if (task) {
+      onDropTask(task, list.id, index)
+    }
+  }
+
+  return (
+    <Paper
+      withBorder
+      p="sm"
+      radius="md"
+      w={280}
+      style={{ flexShrink: 0 }}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      data-list-id={list.id}
+    >
+      {header}
+      <Stack ref={cardsRef} gap="xs" mih={80}>
+        {tasks.map((task, index) => (
+          <div key={task.id}>
+            {dropIndex === index && <DropMarker />}
+            <TaskCard task={task} />
+          </div>
+        ))}
+        {dropIndex === tasks.length && <DropMarker />}
+      </Stack>
+    </Paper>
+  )
+}
+
+function DropMarker() {
+  return (
+    <Box
+      h={3}
+      mb={4}
+      bg="var(--mantine-primary-color-filled)"
+      style={{ borderRadius: 2 }}
+      data-drop-marker
+    />
+  )
+}
+
+function TaskCard({ task }: { task: Task }) {
+  const priority = PRIORITY_LABELS[task.priority]
+
+  function handleDragStart(event: DragEvent) {
+    event.dataTransfer.setData('text/plain', task.id)
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
+  return (
+    <Card
+      withBorder
+      padding="sm"
+      draggable
+      onDragStart={handleDragStart}
+      style={{ cursor: 'grab' }}
+      data-task-id={task.id}
+    >
+      <Text size="sm" fw={500} lineClamp={2} mb="xs">
+        {task.title}
+      </Text>
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap={6} wrap="nowrap">
+          <Badge variant="dot" color={priority.color} tt="none" size="sm">
+            {priority.label}
+          </Badge>
+          {task.dueDate && (
+            <Text size="xs" c="dimmed">
+              {dateFormat.format(new Date(task.dueDate))}
+            </Text>
+          )}
+        </Group>
+        {task.assignee && (
+          <Avatar
+            name={task.assignee.username}
+            color="initials"
+            size={24}
+            title={task.assignee.username}
+          />
+        )}
+      </Group>
+    </Card>
+  )
+}
