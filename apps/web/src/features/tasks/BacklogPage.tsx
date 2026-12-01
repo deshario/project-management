@@ -12,12 +12,19 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { Plus } from 'lucide-react'
 import { useParams } from 'react-router'
 import type { Task } from './api/types'
+import { CreateTaskModal } from './CreateTaskModal'
 import { PRIORITY_LABELS, STATUS_LABELS } from './taskLabels'
+import { useProjectMembers } from './useProjectMembers'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
 
 export function BacklogPage() {
   const { projectId = '' } = useParams()
@@ -26,13 +33,32 @@ export function BacklogPage() {
 }
 
 function Backlog({ projectId }: { projectId: string }) {
-  const { state, retry } = useProjectTasks(projectId)
+  const { state, retry, reload } = useProjectTasks(projectId)
+  const members = useProjectMembers(projectId)
+  const [createOpened, createModal] = useDisclosure(false)
+
+  function handleCreated() {
+    createModal.close()
+    reload()
+  }
 
   return (
     <Stack>
       <title>Backlog · Project Management</title>
-      <Title order={2}>Backlog</Title>
+      <Group justify="space-between">
+        <Title order={2}>Backlog</Title>
+        <Button leftSection={<Plus size={16} />} onClick={createModal.open}>
+          New task
+        </Button>
+      </Group>
       <BacklogContent state={state} onRetry={retry} />
+      <CreateTaskModal
+        projectId={projectId}
+        members={members}
+        opened={createOpened}
+        onClose={createModal.close}
+        onCreated={handleCreated}
+      />
     </Stack>
   )
 }

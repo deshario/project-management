@@ -16,6 +16,10 @@ export function useProjectTasks(projectId: string) {
     setReloadKey((key) => key + 1)
   }, [])
 
+  const reload = useCallback(() => {
+    setReloadKey((key) => key + 1)
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     tasksApi
@@ -39,5 +43,5 @@ export function useProjectTasks(projectId: string) {
     }
   }, [projectId, reloadKey])
 
-  return { state, retry }
+  return { state, retry, reload }
 }

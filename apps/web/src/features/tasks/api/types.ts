@@ -28,6 +28,17 @@ export interface Task {
   updatedAt: string
 }
 
+export interface CreateTaskInput {
+  project: string
+  title: string
+  description: string
+  priority: TaskPriority
+  assignee?: string
+  dueDate?: string
+}
+
 export interface TasksApi {
   listByProject(projectId: string): Promise<{ tasks: Task[] }>
+  create(input: CreateTaskInput): Promise<{ task: unknown }>
+  projectMembers(projectId: string): Promise<UserRef[]>
 }
