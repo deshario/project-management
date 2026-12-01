@@ -2,7 +2,11 @@ import { Router } from 'express'
 import { validateBody } from '../../middleware/validateBody.js'
 import { requireProjectOwner } from './project.access.js'
 import * as controller from './project.controller.js'
-import { createProjectSchema, updateProjectSchema } from './project.schema.js'
+import {
+  addMemberSchema,
+  createProjectSchema,
+  updateProjectSchema,
+} from './project.schema.js'
 
 export const projectRouter = Router()
 
@@ -16,5 +20,10 @@ projectRouter.patch(
   controller.update,
 )
 projectRouter.delete('/:id', requireProjectOwner, controller.remove)
-projectRouter.post('/:id/members', controller.addMember)
+projectRouter.post(
+  '/:id/members',
+  requireProjectOwner,
+  validateBody(addMemberSchema),
+  controller.addMember,
+)
 projectRouter.delete('/:id/members/:userId', controller.removeMember)

@@ -16,5 +16,14 @@ export const createProjectSchema = z.object({
 
 export const updateProjectSchema = createProjectSchema.partial()
 
+export const addMemberSchema = z.object({
+  email: z
+    .string('Email is required')
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Enter a valid email address')),
+})
+
 export type CreateProjectInput = z.infer<typeof createProjectSchema>
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>
+export type AddMemberInput = z.infer<typeof addMemberSchema>

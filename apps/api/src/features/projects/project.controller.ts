@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express'
 import type { BodyRequest } from '../../types/http.js'
 import type {
+  AddMemberInput,
   CreateProjectInput,
   UpdateProjectInput,
 } from './project.schema.js'
+import { ProjectErrorCode } from './project.errors.js'
 import * as projectService from './project.service.js'
 
 export async function create(
@@ -60,22 +62,31 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
   res.status(204).end()
 }
 
-export async function addMember(req: Request<{ id: string }>, res: Response) {
-  const { userId } = req.body
-  if (!userId) {
-    res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'userId is required' },
+export async function addMember(
+  req: BodyRequest<AddMemberInput, { id: string }>,
+  res: Response,
+) {
+  const result = await projectService.addMemberByEmail(
+    req.params.id,
+    req.body.email,
+  )
+  if (result.ok) {
+    res.json({ project: result.project })
+  } else if (result.reason === 'USER_NOT_FOUND') {
+    res.status(404).json({
+      error: {
+        code: ProjectErrorCode.USER_NOT_FOUND,
+        message: 'No user with that email',
+      },
     })
-    return
+  } else {
+    res.status(409).json({
+      error: {
+        code: ProjectErrorCode.ALREADY_MEMBER,
+        message: 'That user is already a member',
+      },
+    })
   }
-  const project = await projectService.addMember(req.params.id, userId)
-  if (!project) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Project not found' } })
-    return
-  }
-  res.json({ project })
 }
 
 export async function removeMember(
