@@ -18,7 +18,13 @@ export interface ProjectListItem extends Project {
   owner: UserRef
 }
 
+export interface CreateProjectInput {
+  name: string
+  description: string
+}
+
 // Mirrors /api/projects.
 export interface ProjectsApi {
   list(): Promise<{ projects: ProjectListItem[] }>
+  create(input: CreateProjectInput): Promise<{ project: Project }>
 }

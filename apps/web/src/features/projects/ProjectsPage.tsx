@@ -3,16 +3,20 @@ import {
   Button,
   Card,
   Center,
+  Group,
   Loader,
   SimpleGrid,
   Stack,
   Text,
   Title,
 } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { projectsApi } from './api/projectsApi'
 import type { ProjectListItem } from './api/types'
+import { CreateProjectModal } from './CreateProjectModal'
 
 type State =
   | { status: 'loading' }
@@ -26,6 +30,14 @@ export function ProjectsPage() {
     setState({ status: 'loading' })
     setReloadKey((k) => k + 1)
   }, [])
+  const [createOpened, createModal] = useDisclosure(false)
+
+  function handleCreated() {
+    createModal.close()
+    // Refetch in the background: the list shows the owner's details,
+    // which the create response doesn't include.
+    setReloadKey((k) => k + 1)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -49,8 +61,18 @@ export function ProjectsPage() {
   return (
     <Stack>
       <title>Projects · Project Management</title>
-      <Title order={2}>Projects</Title>
+      <Group justify="space-between">
+        <Title order={2}>Projects</Title>
+        <Button leftSection={<Plus size={16} />} onClick={createModal.open}>
+          New project
+        </Button>
+      </Group>
       <ProjectsContent state={state} onRetry={retry} />
+      <CreateProjectModal
+        opened={createOpened}
+        onClose={createModal.close}
+        onCreated={handleCreated}
+      />
     </Stack>
   )
 }
