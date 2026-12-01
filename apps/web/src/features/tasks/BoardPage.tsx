@@ -18,6 +18,7 @@ import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
 import { ListHeader } from './ListHeader'
 import { byRank, rankBetween } from './ranking'
+import { toggleCompleted } from './toggleCompleted'
 import { useProjectLists } from './useProjectLists'
 import { useProjectTasks } from './useProjectTasks'
 import { useProjectTeam } from './useProjectTeam'
@@ -50,7 +51,7 @@ function Board({
   projectId: string
   currentUserId: string
 }) {
-  const { state, retry, reload, setTaskPlacement } = useProjectTasks(projectId)
+  const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { lists, setLists } = useProjectLists(projectId)
   const { ownerId } = useProjectTeam(projectId)
   const [error, setError] = useState<BoardError | null>(null)
@@ -95,15 +96,19 @@ function Board({
       otherTasks[targetIndex],
     )
 
-    setTaskPlacement(task.id, listId, rank)
+    patchTask(task.id, { list: listId, rank })
     await run("Couldn't move task", async () => {
       try {
         await tasksApi.move(task.id, { list: listId, rank })
       } catch (err) {
-        setTaskPlacement(task.id, task.list, task.rank)
+        patchTask(task.id, { list: task.list, rank: task.rank })
         throw err
       }
     })
+  }
+
+  function completeTask(task: Task) {
+    return run("Couldn't update task", () => toggleCompleted(task, patchTask))
   }
 
   function addList(name: string) {
@@ -196,6 +201,7 @@ function Board({
               tasks={tasksIn(list.id)}
               allTasks={state.tasks}
               onDropTask={moveTask}
+              onToggleComplete={completeTask}
               header={
                 <ListHeader
                   list={list}

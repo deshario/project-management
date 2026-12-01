@@ -46,6 +46,10 @@ export interface CreateTaskInput {
 export interface TasksApi {
   listByProject(projectId: string): Promise<{ tasks: Task[] }>
   create(input: CreateTaskInput): Promise<{ task: unknown }>
+  setCompleted(
+    id: string,
+    completed: boolean,
+  ): Promise<{ task: { completedAt: string | null } }>
   move(
     id: string,
     placement: { list: string | null; rank?: string },

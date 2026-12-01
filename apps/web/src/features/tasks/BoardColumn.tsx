@@ -10,7 +10,9 @@ import {
 } from '@mantine/core'
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { Task, TaskList } from './api/types'
+import { CompleteCheckbox } from './CompleteCheckbox'
 import { PRIORITY_LABELS } from './taskLabels'
+import { TaskTitle } from './TaskTitle'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -24,6 +26,7 @@ interface BoardColumnProps {
   tasks: Task[]
   allTasks: Task[]
   onDropTask: (task: Task, listId: string, dropIndex: number) => void
+  onToggleComplete: (task: Task) => void
 }
 
 export function BoardColumn({
@@ -32,6 +35,7 @@ export function BoardColumn({
   tasks,
   allTasks,
   onDropTask,
+  onToggleComplete,
 }: BoardColumnProps) {
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const cardsRef = useRef<HTMLDivElement>(null)
@@ -91,7 +95,7 @@ export function BoardColumn({
         {tasks.map((task, index) => (
           <div key={task.id}>
             {dropIndex === index && <DropMarker />}
-            <TaskCard task={task} />
+            <TaskCard task={task} onToggleComplete={onToggleComplete} />
           </div>
         ))}
         {dropIndex === tasks.length && <DropMarker />}
@@ -112,7 +116,13 @@ function DropMarker() {
   )
 }
 
-function TaskCard({ task }: { task: Task }) {
+function TaskCard({
+  task,
+  onToggleComplete,
+}: {
+  task: Task
+  onToggleComplete: (task: Task) => void
+}) {
   const priority = PRIORITY_LABELS[task.priority]
 
   function handleDragStart(event: DragEvent) {
@@ -129,9 +139,10 @@ function TaskCard({ task }: { task: Task }) {
       style={{ cursor: 'grab' }}
       data-task-id={task.id}
     >
-      <Text size="sm" fw={500} lineClamp={2} mb="xs">
-        {task.title}
-      </Text>
+      <Group gap="xs" wrap="nowrap" align="flex-start" mb="xs">
+        <CompleteCheckbox task={task} onToggle={onToggleComplete} />
+        <TaskTitle task={task} lineClamp={2} />
+      </Group>
       <Group justify="space-between" wrap="nowrap">
         <Group gap={6} wrap="nowrap">
           <Badge variant="dot" color={priority.color} tt="none" size="sm">

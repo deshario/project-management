@@ -20,22 +20,19 @@ export function useProjectTasks(projectId: string) {
     setReloadKey((key) => key + 1)
   }, [])
 
-  const setTaskPlacement = useCallback(
-    (taskId: string, list: string | null, rank: string) => {
-      setState((current) => {
-        if (current.status !== 'ready') {
-          return current
-        }
+  const patchTask = useCallback((taskId: string, changes: Partial<Task>) => {
+    setState((current) => {
+      if (current.status !== 'ready') {
+        return current
+      }
 
-        const tasks = current.tasks.map((task) =>
-          task.id === taskId ? { ...task, list, rank } : task,
-        )
+      const tasks = current.tasks.map((task) =>
+        task.id === taskId ? { ...task, ...changes } : task,
+      )
 
-        return { status: 'ready', tasks }
-      })
-    },
-    [],
-  )
+      return { status: 'ready', tasks }
+    })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -60,5 +57,5 @@ export function useProjectTasks(projectId: string) {
     }
   }, [projectId, reloadKey])
 
-  return { state, retry, reload, setTaskPlacement }
+  return { state, retry, reload, patchTask }
 }

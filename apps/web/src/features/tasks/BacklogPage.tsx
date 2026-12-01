@@ -14,10 +14,14 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import type { Task } from './api/types'
+import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
 import { PRIORITY_LABELS } from './taskLabels'
+import { TaskTitle } from './TaskTitle'
+import { toggleCompleted } from './toggleCompleted'
 import { useProjectTeam } from './useProjectTeam'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
 
@@ -33,9 +37,19 @@ export function BacklogPage() {
 }
 
 function Backlog({ projectId }: { projectId: string }) {
-  const { state, retry, reload } = useProjectTasks(projectId)
+  const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { members } = useProjectTeam(projectId)
   const [createOpened, createModal] = useDisclosure(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function completeTask(task: Task) {
+    setError(null)
+    try {
+      await toggleCompleted(task, patchTask)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }
 
   function handleCreated() {
     createModal.close()
@@ -51,7 +65,21 @@ function Backlog({ projectId }: { projectId: string }) {
           New task
         </Button>
       </Group>
-      <BacklogContent state={state} onRetry={retry} />
+      {error && (
+        <Alert
+          color="red"
+          title="Couldn't update task"
+          withCloseButton
+          onClose={() => setError(null)}
+        >
+          {error}
+        </Alert>
+      )}
+      <BacklogContent
+        state={state}
+        onRetry={retry}
+        onToggleComplete={completeTask}
+      />
       <CreateTaskModal
         projectId={projectId}
         members={members}
@@ -66,9 +94,11 @@ function Backlog({ projectId }: { projectId: string }) {
 function BacklogContent({
   state,
   onRetry,
+  onToggleComplete,
 }: {
   state: TasksState
   onRetry: () => void
+  onToggleComplete: (task: Task) => void
 }) {
   if (state.status === 'loading') {
     return (
@@ -114,7 +144,11 @@ function BacklogContent({
         </Table.Thead>
         <Table.Tbody>
           {backlogTasks.map((task) => (
-            <TaskRow key={task.id} task={task} />
+            <TaskRow
+              key={task.id}
+              task={task}
+              onToggleComplete={onToggleComplete}
+            />
           ))}
         </Table.Tbody>
       </Table>
@@ -122,15 +156,22 @@ function BacklogContent({
   )
 }
 
-function TaskRow({ task }: { task: Task }) {
+function TaskRow({
+  task,
+  onToggleComplete,
+}: {
+  task: Task
+  onToggleComplete: (task: Task) => void
+}) {
   const priority = PRIORITY_LABELS[task.priority]
 
   return (
     <Table.Tr>
       <Table.Td>
-        <Text size="sm" fw={500} lineClamp={1}>
-          {task.title}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <CompleteCheckbox task={task} onToggle={onToggleComplete} />
+          <TaskTitle task={task} lineClamp={1} />
+        </Group>
       </Table.Td>
       <Table.Td>
         <Badge variant="dot" color={priority.color} tt="none">
