@@ -22,6 +22,7 @@ import { ApiError } from '@shared/api/ApiError'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
 import { DeleteProjectModal } from './DeleteProjectModal'
+import { MembersSection } from './MembersSection'
 import { validateProjectDescription, validateProjectName } from './validation'
 
 type State =
@@ -115,15 +116,23 @@ function ProjectSettings({
 
   const isOwner = state.project.owner.id === currentUserId
 
-  return <SettingsContent project={state.project} isOwner={isOwner} />
+  return (
+    <SettingsContent
+      project={state.project}
+      isOwner={isOwner}
+      currentUserId={currentUserId}
+    />
+  )
 }
 
 function SettingsContent({
   project,
   isOwner,
+  currentUserId,
 }: {
   project: ProjectDetail
   isOwner: boolean
+  currentUserId: string
 }) {
   const navigate = useNavigate()
   const [name, setName] = useState(project.name)
@@ -138,6 +147,12 @@ function SettingsContent({
       </Stack>
 
       <GeneralSection project={project} readOnly={!isOwner} onSaved={setName} />
+
+      <MembersSection
+        ownerId={project.owner.id}
+        members={project.members}
+        currentUserId={currentUserId}
+      />
 
       {isOwner && <DangerZone onDelete={deleteModal.open} />}
 
