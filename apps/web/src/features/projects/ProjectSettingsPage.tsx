@@ -22,7 +22,6 @@ import { ApiError } from '@shared/api/ApiError'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
-import { DeleteProjectModal } from './DeleteProjectModal'
 import { MembersSection } from './MembersSection'
 import { validateProjectDescription, validateProjectName } from './validation'
 
@@ -140,6 +139,11 @@ function SettingsContent({
   const [deleteOpened, deleteModal] = useDisclosure(false)
   const [leaveOpened, leaveModal] = useDisclosure(false)
 
+  async function deleteProject() {
+    await projectsApi.remove(project.id)
+    navigate('/projects', { replace: true })
+  }
+
   async function leaveProject() {
     await projectsApi.leave(project.id, currentUserId)
     navigate('/projects', { replace: true })
@@ -179,11 +183,17 @@ function SettingsContent({
         />
       )}
 
-      <DeleteProjectModal
-        project={{ id: project.id, name }}
+      <ConfirmModal
         opened={deleteOpened}
+        title="Delete project"
+        message={
+          <>
+            Delete <b>{name}</b>? This can't be undone.
+          </>
+        }
+        confirmLabel="Delete project"
+        onConfirm={deleteProject}
         onClose={deleteModal.close}
-        onDeleted={() => navigate('/projects', { replace: true })}
       />
 
       <ConfirmModal
