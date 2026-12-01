@@ -34,8 +34,6 @@ export function ProjectsPage() {
 
   function handleCreated() {
     createModal.close()
-    // Refetch in the background: the list shows the owner's details,
-    // which the create response doesn't include.
     setReloadKey((k) => k + 1)
   }
 
@@ -119,18 +117,15 @@ function ProjectsContent({
         <Card
           key={project.id}
           withBorder
-          padding="md"
+          padding="sm"
           component={Link}
           to={`/projects/${project.id}/board`}
         >
           <Text fw={600} truncate>
             {project.name}
           </Text>
-          <Text size="sm" c="dimmed" lineClamp={2} mih="2lh">
+          <Text size="sm" c="dimmed" lineClamp={2}>
             {project.description || 'No description'}
-          </Text>
-          <Text size="xs" c="dimmed" mt="sm">
-            Owner: {project.owner.username}
           </Text>
         </Card>
       ))}

@@ -1,5 +1,239 @@
-import { Title } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Avatar,
+  Button,
+  Card,
+  Center,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+} from '@mantine/core'
+import { useForm } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks'
+import { CircleCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ApiError } from '@shared/api/ApiError'
+import { projectsApi } from './api/projectsApi'
+import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
+import { DeleteProjectModal } from './DeleteProjectModal'
+import { validateProjectDescription, validateProjectName } from './validation'
+
+type State =
+  | { status: 'loading' }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; project: ProjectDetail }
 
 export function ProjectSettingsPage() {
-  return <Title order={2}>Project settings</Title>
+  const { projectId = '' } = useParams()
+  return <ProjectSettings key={projectId} projectId={projectId} />
+}
+
+function ProjectSettings({ projectId }: { projectId: string }) {
+  const [state, setState] = useState<State>({ status: 'loading' })
+
+  useEffect(() => {
+    let cancelled = false
+    projectsApi
+      .get(projectId)
+      .then(({ project }) => {
+        if (!cancelled) setState({ status: 'ready', project })
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 404)
+          setState({ status: 'not-found' })
+        else
+          setState({
+            status: 'error',
+            message: err instanceof Error ? err.message : String(err),
+          })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
+
+  if (state.status === 'loading') {
+    return (
+      <Center py="xl">
+        <Loader aria-label="Loading project" />
+      </Center>
+    )
+  }
+
+  if (state.status === 'not-found') {
+    return (
+      <Stack align="flex-start">
+        <Title order={2}>Project not found</Title>
+        <Text c="dimmed">
+          It may have been deleted, or you're not a member of it.
+        </Text>
+        <Anchor component={Link} to="/projects">
+          Back to projects
+        </Anchor>
+      </Stack>
+    )
+  }
+
+  if (state.status === 'error') {
+    return (
+      <Alert color="red" title="Couldn't load project">
+        {state.message}
+      </Alert>
+    )
+  }
+
+  return <SettingsContent project={state.project} />
+}
+
+function SettingsContent({ project }: { project: ProjectDetail }) {
+  const navigate = useNavigate()
+  const [name, setName] = useState(project.name)
+  const [deleteOpened, deleteModal] = useDisclosure(false)
+
+  return (
+    <Stack gap="lg">
+      <title>{`Settings · ${name} · Project Management`}</title>
+      <Stack gap={6}>
+        <Title order={2}>Project settings</Title>
+        <OwnedBy owner={project.owner} />
+      </Stack>
+
+      <GeneralSection project={project} onSaved={setName} />
+
+      <Card
+        withBorder
+        padding="lg"
+        style={{ borderColor: 'var(--mantine-color-red-filled)' }}
+      >
+        <Title order={3} fz="md" fw={600} c="red" mb="md">
+          Danger zone
+        </Title>
+        <Group justify="space-between" wrap="nowrap" gap="md">
+          <div>
+            <Text size="sm" fw={500}>
+              Delete this project
+            </Text>
+            <Text size="sm" c="dimmed">
+              Permanently delete this project. This can't be undone.
+            </Text>
+          </div>
+          <Button
+            color="red"
+            variant="outline"
+            onClick={deleteModal.open}
+            style={{ flexShrink: 0 }}
+          >
+            Delete project
+          </Button>
+        </Group>
+      </Card>
+
+      <DeleteProjectModal
+        project={{ id: project.id, name }}
+        opened={deleteOpened}
+        onClose={deleteModal.close}
+        onDeleted={() => navigate('/projects', { replace: true })}
+      />
+    </Stack>
+  )
+}
+
+function GeneralSection({
+  project,
+  onSaved,
+}: {
+  project: ProjectDetail
+  onSaved: (name: string) => void
+}) {
+  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState<
+    { ok: true } | { ok: false; message: string } | null
+  >(null)
+
+  const form = useForm<CreateProjectInput>({
+    mode: 'uncontrolled',
+    initialValues: { name: project.name, description: project.description },
+    validate: {
+      name: validateProjectName,
+      description: validateProjectDescription,
+    },
+  })
+
+  async function handleSubmit(values: CreateProjectInput) {
+    setSaving(true)
+    setStatus(null)
+    try {
+      const { project: updated } = await projectsApi.update(project.id, values)
+      form.setValues({ name: updated.name, description: updated.description })
+      onSaved(updated.name)
+      setStatus({ ok: true })
+    } catch (err) {
+      setStatus({
+        ok: false,
+        message: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card withBorder padding="lg">
+      <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
+        <Stack>
+          <Title order={3} fz="md" fw={600}>
+            General
+          </Title>
+          {status?.ok && (
+            <Alert color="teal" icon={<CircleCheck size={16} />}>
+              Changes saved
+            </Alert>
+          )}
+          {status?.ok === false && <Alert color="red">{status.message}</Alert>}
+          <TextInput
+            label="Name"
+            withAsterisk
+            maxLength={100}
+            key={form.key('name')}
+            {...form.getInputProps('name')}
+          />
+          <Textarea
+            label="Description"
+            autosize
+            minRows={3}
+            maxLength={500}
+            key={form.key('description')}
+            {...form.getInputProps('description')}
+          />
+          <Group justify="flex-end">
+            <Button type="submit" loading={saving}>
+              Save changes
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+    </Card>
+  )
+}
+
+function OwnedBy({ owner }: { owner: UserRef }) {
+  return (
+    <Group gap={8} wrap="nowrap">
+      <Text size="sm" c="dimmed">
+        Owned by
+      </Text>
+      <Avatar name={owner.username} color="initials" size={22} />
+      <Text size="sm" fw={500} truncate>
+        {owner.username}
+      </Text>
+    </Group>
+  )
 }

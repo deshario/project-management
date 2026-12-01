@@ -1,7 +1,5 @@
 import { ApiError } from './ApiError'
 
-// fetch wrapper for /api: sends the session cookie and turns error
-// responses into ApiError.
 export async function request<T>(
   path: string,
   init: RequestInit = {},
