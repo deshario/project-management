@@ -15,8 +15,9 @@ export function getProjectsByUser(userId: string) {
   )
 }
 
-export function getProjectById(projectId: string) {
-  return ProjectModel.findById(projectId)
+// Returns null for non-members too, so outsiders can't tell the project exists.
+export function getProjectForMember(projectId: string, userId: string) {
+  return ProjectModel.findOne({ _id: projectId, members: userId })
     .populate('owner', 'username email')
     .populate('members', 'username email')
 }

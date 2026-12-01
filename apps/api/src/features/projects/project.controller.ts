@@ -22,7 +22,10 @@ export async function list(req: Request, res: Response) {
 }
 
 export async function getById(req: Request<{ id: string }>, res: Response) {
-  const project = await projectService.getProjectById(req.params.id)
+  const project = await projectService.getProjectForMember(
+    req.params.id,
+    req.userId ?? '',
+  )
   if (!project) {
     res
       .status(404)
