@@ -12,4 +12,13 @@ export const projectsApi: ProjectsApi = {
       body: JSON.stringify(input),
     }),
   remove: (id) => request(`/projects/${id}`, { method: 'DELETE' }),
+  addMember: (id, email) =>
+    request(`/projects/${id}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  removeMember: (id, userId) =>
+    request(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
+  leave: (id, userId) =>
+    request(`/projects/${id}/members/${userId}`, { method: 'DELETE' }),
 }

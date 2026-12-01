@@ -16,56 +16,39 @@ import {
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { CircleCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError } from '@shared/api/ApiError'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
-import { DeleteProjectModal } from './DeleteProjectModal'
+import { MembersSection } from './MembersSection'
+import { useProject } from './useProject'
 import { validateProjectDescription, validateProjectName } from './validation'
 
-type State =
-  | { status: 'loading' }
-  | { status: 'not-found' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; project: ProjectDetail }
-
-export function ProjectSettingsPage() {
+export function ProjectSettingsPage({
+  currentUserId,
+}: {
+  currentUserId: string
+}) {
   const { projectId = '' } = useParams()
 
-  return <ProjectSettings key={projectId} projectId={projectId} />
+  return (
+    <ProjectSettings
+      key={projectId}
+      projectId={projectId}
+      currentUserId={currentUserId}
+    />
+  )
 }
 
-function ProjectSettings({ projectId }: { projectId: string }) {
-  const [state, setState] = useState<State>({ status: 'loading' })
-
-  useEffect(() => {
-    let cancelled = false
-    projectsApi
-      .get(projectId)
-      .then(({ project }) => {
-        if (!cancelled) {
-          setState({ status: 'ready', project })
-        }
-      })
-      .catch((err: unknown) => {
-        if (cancelled) {
-          return
-        }
-        if (err instanceof ApiError && err.status === 404) {
-          setState({ status: 'not-found' })
-        } else {
-          setState({
-            status: 'error',
-            message: err instanceof Error ? err.message : String(err),
-          })
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [projectId])
+function ProjectSettings({
+  projectId,
+  currentUserId,
+}: {
+  projectId: string
+  currentUserId: string
+}) {
+  const state = useProject(projectId)
 
   if (state.status === 'loading') {
     return (
@@ -97,13 +80,57 @@ function ProjectSettings({ projectId }: { projectId: string }) {
     )
   }
 
-  return <SettingsContent project={state.project} />
+  return (
+    <SettingsContent project={state.project} currentUserId={currentUserId} />
+  )
 }
 
-function SettingsContent({ project }: { project: ProjectDetail }) {
+function SettingsContent({
+  project,
+  currentUserId,
+}: {
+  project: ProjectDetail
+  currentUserId: string
+}) {
   const navigate = useNavigate()
   const [name, setName] = useState(project.name)
-  const [deleteOpened, deleteModal] = useDisclosure(false)
+  const [confirmOpened, confirmModal] = useDisclosure(false)
+  const isOwner = project.owner.id === currentUserId
+
+  async function deleteProject() {
+    await projectsApi.remove(project.id)
+    navigate('/projects', { replace: true })
+  }
+
+  async function leaveProject() {
+    await projectsApi.leave(project.id, currentUserId)
+    navigate('/projects', { replace: true })
+  }
+
+  const dangerAction = isOwner
+    ? {
+        title: 'Delete project',
+        action: 'Delete this project',
+        description: "Permanently delete this project. This can't be undone.",
+        confirmMessage: (
+          <>
+            Delete <b>{name}</b>? This can't be undone.
+          </>
+        ),
+        onConfirm: deleteProject,
+      }
+    : {
+        title: 'Leave project',
+        action: 'Leave this project',
+        description: "You'll lose access until the owner adds you again.",
+        confirmMessage: (
+          <>
+            Leave <b>{name}</b>? You'll lose access until the owner adds you
+            again.
+          </>
+        ),
+        onConfirm: leaveProject,
+      }
 
   return (
     <Stack gap="lg">
@@ -113,53 +140,90 @@ function SettingsContent({ project }: { project: ProjectDetail }) {
         <OwnedBy owner={project.owner} />
       </Stack>
 
-      <GeneralSection project={project} onSaved={setName} />
+      <GeneralSection project={project} readOnly={!isOwner} onSaved={setName}>
+        <MembersSection
+          projectId={project.id}
+          ownerId={project.owner.id}
+          initialMembers={project.members}
+          canManage={isOwner}
+        />
+      </GeneralSection>
 
-      <Card
-        withBorder
-        padding="lg"
-        style={{ borderColor: 'var(--mantine-color-red-filled)' }}
-      >
-        <Title order={3} fz="md" fw={600} c="red" mb="md">
-          Danger zone
-        </Title>
-        <Group justify="space-between" wrap="nowrap" gap="md">
-          <div>
-            <Text size="sm" fw={500}>
-              Delete this project
-            </Text>
-            <Text size="sm" c="dimmed">
-              Permanently delete this project. This can't be undone.
-            </Text>
-          </div>
-          <Button
-            color="red"
-            variant="outline"
-            onClick={deleteModal.open}
-            style={{ flexShrink: 0 }}
-          >
-            Delete project
-          </Button>
-        </Group>
-      </Card>
+      <DangerZone
+        action={dangerAction.action}
+        description={dangerAction.description}
+        buttonLabel={dangerAction.title}
+        onClick={confirmModal.open}
+      />
 
-      <DeleteProjectModal
-        project={{ id: project.id, name }}
-        opened={deleteOpened}
-        onClose={deleteModal.close}
-        onDeleted={() => navigate('/projects', { replace: true })}
+      <ConfirmModal
+        opened={confirmOpened}
+        title={dangerAction.title}
+        message={dangerAction.confirmMessage}
+        confirmLabel={dangerAction.title}
+        onConfirm={dangerAction.onConfirm}
+        onClose={confirmModal.close}
       />
     </Stack>
   )
 }
 
+interface DangerZoneProps {
+  action: string
+  description: string
+  buttonLabel: string
+  onClick: () => void
+}
+
+function DangerZone({
+  action,
+  description,
+  buttonLabel,
+  onClick,
+}: DangerZoneProps) {
+  return (
+    <Card
+      withBorder
+      padding="lg"
+      style={{ borderColor: 'var(--mantine-color-red-filled)' }}
+    >
+      <Title order={3} fz="md" fw={600} c="red" mb="md">
+        Danger zone
+      </Title>
+      <Group justify="space-between" wrap="nowrap" gap="md">
+        <div>
+          <Text size="sm" fw={500}>
+            {action}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {description}
+          </Text>
+        </div>
+        <Button
+          color="red"
+          variant="outline"
+          onClick={onClick}
+          style={{ flexShrink: 0 }}
+        >
+          {buttonLabel}
+        </Button>
+      </Group>
+    </Card>
+  )
+}
+
 function GeneralSection({
   project,
+  readOnly,
   onSaved,
+  children,
 }: {
   project: ProjectDetail
+  readOnly: boolean
   onSaved: (name: string) => void
+  children: ReactNode
 }) {
+  const formId = useId()
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<
     { ok: true } | { ok: false; message: string } | null
@@ -194,39 +258,51 @@ function GeneralSection({
 
   return (
     <Card withBorder padding="lg">
-      <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-        <Stack>
-          <Title order={3} fz="md" fw={600}>
-            General
-          </Title>
-          {status?.ok && (
-            <Alert color="teal" icon={<CircleCheck size={16} />}>
-              Changes saved
-            </Alert>
-          )}
-          {status?.ok === false && <Alert color="red">{status.message}</Alert>}
-          <TextInput
-            label="Name"
-            withAsterisk
-            maxLength={100}
-            key={form.key('name')}
-            {...form.getInputProps('name')}
-          />
-          <Textarea
-            label="Description"
-            autosize
-            minRows={3}
-            maxLength={500}
-            key={form.key('description')}
-            {...form.getInputProps('description')}
-          />
+      <Stack>
+        <Title order={3} fz="md" fw={600}>
+          General
+        </Title>
+        {readOnly && (
+          <Text size="sm" c="dimmed">
+            Only the project owner can change these settings.
+          </Text>
+        )}
+        {status?.ok && (
+          <Alert color="teal" icon={<CircleCheck size={16} />}>
+            Changes saved
+          </Alert>
+        )}
+        {status?.ok === false && <Alert color="red">{status.message}</Alert>}
+        <form id={formId} onSubmit={form.onSubmit(handleSubmit)} noValidate>
+          <Stack>
+            <TextInput
+              label="Name"
+              withAsterisk={!readOnly}
+              readOnly={readOnly}
+              maxLength={100}
+              key={form.key('name')}
+              {...form.getInputProps('name')}
+            />
+            <Textarea
+              label="Description"
+              autosize
+              minRows={3}
+              readOnly={readOnly}
+              maxLength={500}
+              key={form.key('description')}
+              {...form.getInputProps('description')}
+            />
+          </Stack>
+        </form>
+        {children}
+        {!readOnly && (
           <Group justify="flex-end">
-            <Button type="submit" loading={saving}>
+            <Button type="submit" form={formId} loading={saving}>
               Save changes
             </Button>
           </Group>
-        </Stack>
-      </form>
+        )}
+      </Stack>
     </Card>
   )
 }
