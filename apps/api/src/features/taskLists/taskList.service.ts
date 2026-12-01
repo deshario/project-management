@@ -1,5 +1,5 @@
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
-import { deleteTasksInList } from '../tasks/task.service.js'
+import { deleteTasks } from '../tasks/task.service.js'
 import { TaskListErrorCode } from './taskList.errors.js'
 import { TaskListModel } from './taskList.model.js'
 import type { UpdateTaskListInput } from './taskList.schema.js'
@@ -56,7 +56,7 @@ export async function deleteTaskList(projectId: string, listId: string) {
     return { ok: false as const, reason: TaskListErrorCode.LAST_LIST }
   }
 
-  await deleteTasksInList(listId)
+  await deleteTasks({ list: listId })
   await list.deleteOne()
 
   return { ok: true as const }

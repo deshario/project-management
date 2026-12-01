@@ -23,20 +23,6 @@ export const requireMemberOfBodyProject: RequestHandler<
   next()
 }
 
-export const requireMemberOfParamProject: RequestHandler<{
-  projectId: string
-}> = async (req, res, next) => {
-  const role = await getMemberRole(req.params.projectId, req.userId ?? '')
-
-  if (!role) {
-    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
-
-    return
-  }
-
-  next()
-}
-
 export const requireMemberOfTaskProject: RequestHandler<{
   id: string
 }> = async (req, res, next) => {

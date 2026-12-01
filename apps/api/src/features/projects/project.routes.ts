@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
-import { taskListRouter } from '../taskLists/taskList.routes.js'
 import { validateBody } from '../../middleware/validateBody.js'
-import { requireProjectOwner } from './project.access.js'
+import { taskListRouter } from '../taskLists/taskList.routes.js'
+import * as taskController from '../tasks/task.controller.js'
+import { requireProjectMember, requireProjectOwner } from './project.access.js'
 import * as controller from './project.controller.js'
 import { ProjectErrorCode, sendProjectError } from './project.errors.js'
 import {
@@ -41,4 +42,9 @@ projectRouter.post(
   controller.addMember,
 )
 projectRouter.delete('/:id/members/:userId', controller.removeMember)
+projectRouter.get(
+  '/:id/tasks',
+  requireProjectMember,
+  taskController.listByProject,
+)
 projectRouter.use('/:id/lists', taskListRouter)

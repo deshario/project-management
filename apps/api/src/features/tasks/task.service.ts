@@ -136,29 +136,10 @@ export async function deleteTask(taskId: string) {
   return task
 }
 
-async function deleteTasksMatching(
+export async function deleteTasks(
   filter: { list: string } | { project: string },
 ) {
   const taskIds = await TaskModel.find(filter).distinct('_id')
   await CommentModel.deleteMany({ task: { $in: taskIds } })
   await TaskModel.deleteMany({ _id: { $in: taskIds } })
-}
-
-export function deleteTasksInList(listId: string) {
-  return deleteTasksMatching({ list: listId })
-}
-
-export function deleteTasksInProject(projectId: string) {
-  return deleteTasksMatching({ project: projectId })
-}
-
-export function getTasksBySprint(sprintId: string) {
-  return TaskModel.find({ sprint: sprintId }).populate(
-    'assignee',
-    'username email',
-  )
-}
-
-export function getTasksByEpic(epicId: string) {
-  return TaskModel.find({ epic: epicId }).populate('assignee', 'username email')
 }

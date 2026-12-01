@@ -17,10 +17,10 @@ export async function create(req: BodyRequest<CreateTaskInput>, res: Response) {
 }
 
 export async function listByProject(
-  req: Request<{ projectId: string }>,
+  req: Request<{ id: string }>,
   res: Response,
 ) {
-  const tasks = await taskService.getTasksByProject(req.params.projectId)
+  const tasks = await taskService.getTasksByProject(req.params.id)
   res.json({ tasks })
 }
 

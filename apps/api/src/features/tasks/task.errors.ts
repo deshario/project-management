@@ -11,7 +11,7 @@ const taskErrors: Record<TaskErrorCode, { status: number; message: string }> = {
   TASK_NOT_FOUND: { status: 404, message: 'Task not found' },
   LIST_NOT_FOUND: {
     status: 404,
-    message: 'List not found in this project',
+    message: 'List not found',
   },
 }
 

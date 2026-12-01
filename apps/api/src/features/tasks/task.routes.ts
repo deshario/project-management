@@ -3,7 +3,6 @@ import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
 import { validateBody } from '../../middleware/validateBody.js'
 import {
   requireMemberOfBodyProject,
-  requireMemberOfParamProject,
   requireMemberOfTaskProject,
 } from './task.access.js'
 import * as controller from './task.controller.js'
@@ -22,11 +21,6 @@ taskRouter.post(
   validateBody(createTaskSchema),
   requireMemberOfBodyProject,
   controller.create,
-)
-taskRouter.get(
-  '/project/:projectId',
-  requireMemberOfParamProject,
-  controller.listByProject,
 )
 taskRouter.get('/:id', requireMemberOfTaskProject, controller.getById)
 taskRouter.patch(
