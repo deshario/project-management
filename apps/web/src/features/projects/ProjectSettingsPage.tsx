@@ -30,13 +30,29 @@ type State =
   | { status: 'error'; message: string }
   | { status: 'ready'; project: ProjectDetail }
 
-export function ProjectSettingsPage() {
+export function ProjectSettingsPage({
+  currentUserId,
+}: {
+  currentUserId: string
+}) {
   const { projectId = '' } = useParams()
 
-  return <ProjectSettings key={projectId} projectId={projectId} />
+  return (
+    <ProjectSettings
+      key={projectId}
+      projectId={projectId}
+      currentUserId={currentUserId}
+    />
+  )
 }
 
-function ProjectSettings({ projectId }: { projectId: string }) {
+function ProjectSettings({
+  projectId,
+  currentUserId,
+}: {
+  projectId: string
+  currentUserId: string
+}) {
   const [state, setState] = useState<State>({ status: 'loading' })
 
   useEffect(() => {
@@ -97,10 +113,18 @@ function ProjectSettings({ projectId }: { projectId: string }) {
     )
   }
 
-  return <SettingsContent project={state.project} />
+  const isOwner = state.project.owner.id === currentUserId
+
+  return <SettingsContent project={state.project} isOwner={isOwner} />
 }
 
-function SettingsContent({ project }: { project: ProjectDetail }) {
+function SettingsContent({
+  project,
+  isOwner,
+}: {
+  project: ProjectDetail
+  isOwner: boolean
+}) {
   const navigate = useNavigate()
   const [name, setName] = useState(project.name)
   const [deleteOpened, deleteModal] = useDisclosure(false)
@@ -113,35 +137,9 @@ function SettingsContent({ project }: { project: ProjectDetail }) {
         <OwnedBy owner={project.owner} />
       </Stack>
 
-      <GeneralSection project={project} onSaved={setName} />
+      <GeneralSection project={project} readOnly={!isOwner} onSaved={setName} />
 
-      <Card
-        withBorder
-        padding="lg"
-        style={{ borderColor: 'var(--mantine-color-red-filled)' }}
-      >
-        <Title order={3} fz="md" fw={600} c="red" mb="md">
-          Danger zone
-        </Title>
-        <Group justify="space-between" wrap="nowrap" gap="md">
-          <div>
-            <Text size="sm" fw={500}>
-              Delete this project
-            </Text>
-            <Text size="sm" c="dimmed">
-              Permanently delete this project. This can't be undone.
-            </Text>
-          </div>
-          <Button
-            color="red"
-            variant="outline"
-            onClick={deleteModal.open}
-            style={{ flexShrink: 0 }}
-          >
-            Delete project
-          </Button>
-        </Group>
-      </Card>
+      {isOwner && <DangerZone onDelete={deleteModal.open} />}
 
       <DeleteProjectModal
         project={{ id: project.id, name }}
@@ -153,11 +151,45 @@ function SettingsContent({ project }: { project: ProjectDetail }) {
   )
 }
 
+function DangerZone({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Card
+      withBorder
+      padding="lg"
+      style={{ borderColor: 'var(--mantine-color-red-filled)' }}
+    >
+      <Title order={3} fz="md" fw={600} c="red" mb="md">
+        Danger zone
+      </Title>
+      <Group justify="space-between" wrap="nowrap" gap="md">
+        <div>
+          <Text size="sm" fw={500}>
+            Delete this project
+          </Text>
+          <Text size="sm" c="dimmed">
+            Permanently delete this project. This can't be undone.
+          </Text>
+        </div>
+        <Button
+          color="red"
+          variant="outline"
+          onClick={onDelete}
+          style={{ flexShrink: 0 }}
+        >
+          Delete project
+        </Button>
+      </Group>
+    </Card>
+  )
+}
+
 function GeneralSection({
   project,
+  readOnly,
   onSaved,
 }: {
   project: ProjectDetail
+  readOnly: boolean
   onSaved: (name: string) => void
 }) {
   const [saving, setSaving] = useState(false)
@@ -199,6 +231,11 @@ function GeneralSection({
           <Title order={3} fz="md" fw={600}>
             General
           </Title>
+          {readOnly && (
+            <Text size="sm" c="dimmed">
+              Only the project owner can change these settings.
+            </Text>
+          )}
           {status?.ok && (
             <Alert color="teal" icon={<CircleCheck size={16} />}>
               Changes saved
@@ -207,7 +244,8 @@ function GeneralSection({
           {status?.ok === false && <Alert color="red">{status.message}</Alert>}
           <TextInput
             label="Name"
-            withAsterisk
+            withAsterisk={!readOnly}
+            readOnly={readOnly}
             maxLength={100}
             key={form.key('name')}
             {...form.getInputProps('name')}
@@ -216,15 +254,18 @@ function GeneralSection({
             label="Description"
             autosize
             minRows={3}
+            readOnly={readOnly}
             maxLength={500}
             key={form.key('description')}
             {...form.getInputProps('description')}
           />
-          <Group justify="flex-end">
-            <Button type="submit" loading={saving}>
-              Save changes
-            </Button>
-          </Group>
+          {!readOnly && (
+            <Group justify="flex-end">
+              <Button type="submit" loading={saving}>
+                Save changes
+              </Button>
+            </Group>
+          )}
         </Stack>
       </form>
     </Card>
