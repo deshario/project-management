@@ -149,9 +149,11 @@ function SettingsContent({
       <GeneralSection project={project} readOnly={!isOwner} onSaved={setName} />
 
       <MembersSection
+        projectId={project.id}
         ownerId={project.owner.id}
-        members={project.members}
+        initialMembers={project.members}
         currentUserId={currentUserId}
+        canManage={isOwner}
       />
 
       {isOwner && <DangerZone onDelete={deleteModal.open} />}

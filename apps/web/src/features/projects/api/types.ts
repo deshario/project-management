@@ -36,4 +36,5 @@ export interface ProjectsApi {
   create(input: CreateProjectInput): Promise<{ project: Project }>
   update(id: string, input: UpdateProjectInput): Promise<{ project: Project }>
   remove(id: string): Promise<void>
+  addMember(id: string, email: string): Promise<{ project: ProjectDetail }>
 }
