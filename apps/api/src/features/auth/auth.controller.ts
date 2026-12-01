@@ -31,9 +31,12 @@ function toPublicUser(user: User) {
   }
 }
 
-export async function register(req: Request, res: Response) {
+export async function register(
+  req: Request<Record<string, string>, unknown, RegisterInput>,
+  res: Response,
+) {
   try {
-    const user = await registerUser(req.body as RegisterInput)
+    const user = await registerUser(req.body)
     res.status(201).json({ user: toPublicUser(user) })
   } catch (err) {
     if (
@@ -48,8 +51,11 @@ export async function register(req: Request, res: Response) {
   }
 }
 
-export async function login(req: Request, res: Response) {
-  const user = await loginUser(req.body as LoginInput)
+export async function login(
+  req: Request<Record<string, string>, unknown, LoginInput>,
+  res: Response,
+) {
+  const user = await loginUser(req.body)
   if (!user) {
     res.status(401).json({
       error: {
