@@ -1,3 +1,4 @@
+import { isObjectIdOrHexString } from 'mongoose'
 import { UserModel } from '../auth/user.model.js'
 import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
 import { ProjectErrorCode } from './project.errors.js'
@@ -36,6 +37,10 @@ export function getProjectForMember(projectId: string, userId: string) {
 }
 
 export async function getMemberRole(projectId: string, userId: string) {
+  if (!isObjectIdOrHexString(projectId)) {
+    return null
+  }
+
   const project = await ProjectModel.findOne({
     _id: projectId,
     members: userId,
