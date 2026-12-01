@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import { ProjectErrorCode } from './project.errors.js'
+import { ProjectErrorCode, sendProjectError } from './project.errors.js'
 import { getMemberRole } from './project.service.js'
 
 export const requireProjectOwner: RequestHandler<{ id: string }> = async (
@@ -8,20 +8,16 @@ export const requireProjectOwner: RequestHandler<{ id: string }> = async (
   next,
 ) => {
   const role = await getMemberRole(req.params.id, req.userId ?? '')
+
   if (!role) {
-    res.status(404).json({
-      error: { code: ProjectErrorCode.NOT_FOUND, message: 'Project not found' },
-    })
+    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
     return
   }
+
   if (role !== 'owner') {
-    res.status(403).json({
-      error: {
-        code: ProjectErrorCode.NOT_PROJECT_OWNER,
-        message: 'Only the project owner can do this',
-      },
-    })
+    sendProjectError(res, ProjectErrorCode.NOT_PROJECT_OWNER)
     return
   }
+
   next()
 }

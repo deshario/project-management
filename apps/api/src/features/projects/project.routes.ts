@@ -3,7 +3,7 @@ import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
 import { validateBody } from '../../middleware/validateBody.js'
 import { requireProjectOwner } from './project.access.js'
 import * as controller from './project.controller.js'
-import { ProjectErrorCode } from './project.errors.js'
+import { ProjectErrorCode, sendProjectError } from './project.errors.js'
 import {
   addMemberSchema,
   createProjectSchema,
@@ -14,13 +14,12 @@ export const projectRouter = Router()
 
 projectRouter.param(
   'id',
-  rejectInvalidId(ProjectErrorCode.NOT_FOUND, 'Project not found'),
+  rejectInvalidId((res) => sendProjectError(res, ProjectErrorCode.NOT_FOUND)),
 )
 projectRouter.param(
   'userId',
-  rejectInvalidId(
-    ProjectErrorCode.MEMBER_NOT_FOUND,
-    "That user isn't a member of this project",
+  rejectInvalidId((res) =>
+    sendProjectError(res, ProjectErrorCode.MEMBER_NOT_FOUND),
   ),
 )
 

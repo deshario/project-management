@@ -5,7 +5,7 @@ import type {
   CreateProjectInput,
   UpdateProjectInput,
 } from './project.schema.js'
-import { ProjectErrorCode } from './project.errors.js'
+import { ProjectErrorCode, sendProjectError } from './project.errors.js'
 import * as projectService from './project.service.js'
 
 export async function create(
@@ -28,10 +28,9 @@ export async function getById(req: Request<{ id: string }>, res: Response) {
     req.params.id,
     req.userId ?? '',
   )
+
   if (!project) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Project not found' } })
+    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
     return
   }
   res.json({ project })
@@ -42,10 +41,9 @@ export async function update(
   res: Response,
 ) {
   const project = await projectService.updateProject(req.params.id, req.body)
+
   if (!project) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Project not found' } })
+    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
     return
   }
   res.json({ project })
@@ -53,10 +51,9 @@ export async function update(
 
 export async function remove(req: Request<{ id: string }>, res: Response) {
   const project = await projectService.deleteProject(req.params.id)
+
   if (!project) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Project not found' } })
+    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
     return
   }
   res.status(204).end()
@@ -70,40 +67,13 @@ export async function addMember(
     req.params.id,
     req.body.email,
   )
-  if (result.ok) {
-    res.json({ project: result.project })
-  } else if (result.reason === 'USER_NOT_FOUND') {
-    res.status(404).json({
-      error: {
-        code: ProjectErrorCode.USER_NOT_FOUND,
-        message: 'No user with that email',
-      },
-    })
-  } else {
-    res.status(409).json({
-      error: {
-        code: ProjectErrorCode.ALREADY_MEMBER,
-        message: 'That user is already a member',
-      },
-    })
-  }
-}
 
-const removeMemberErrors = {
-  NOT_FOUND: { status: 404, message: 'Project not found' },
-  NOT_PROJECT_OWNER: {
-    status: 403,
-    message: 'Only the project owner can do this',
-  },
-  MEMBER_NOT_FOUND: {
-    status: 404,
-    message: "That user isn't a member of this project",
-  },
-  OWNER_CANNOT_BE_REMOVED: {
-    status: 400,
-    message: "The project owner can't be removed",
-  },
-} as const
+  if (!result.ok) {
+    sendProjectError(res, result.reason)
+    return
+  }
+  res.json({ project: result.project })
+}
 
 export async function removeMember(
   req: Request<{ id: string; userId: string }>,
@@ -114,12 +84,15 @@ export async function removeMember(
     req.params.id,
     req.params.userId,
   )
+
   if (!result.ok) {
-    const { status, message } = removeMemberErrors[result.reason]
-    res.status(status).json({ error: { code: result.reason, message } })
-  } else if (result.leftProject) {
-    res.status(204).end()
-  } else {
-    res.json({ project: result.project })
+    sendProjectError(res, result.reason)
+    return
   }
+
+  if (result.leftProject) {
+    res.status(204).end()
+    return
+  }
+  res.json({ project: result.project })
 }

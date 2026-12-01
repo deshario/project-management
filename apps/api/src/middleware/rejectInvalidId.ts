@@ -1,15 +1,15 @@
-import type { RequestParamHandler } from 'express'
+import type { RequestParamHandler, Response } from 'express'
 import { isObjectIdOrHexString } from 'mongoose'
 
 export function rejectInvalidId(
-  code: string,
-  message: string,
+  onInvalid: (res: Response) => void,
 ): RequestParamHandler {
   return (_req, res, next, value: string) => {
     if (!isObjectIdOrHexString(value)) {
-      res.status(404).json({ error: { code, message } })
+      onInvalid(res)
       return
     }
+
     next()
   }
 }

@@ -29,8 +29,13 @@ export async function getMemberRole(projectId: string, userId: string) {
     _id: projectId,
     members: userId,
   }).select('owner')
-  if (!project) return null
-  return String(project.owner) === userId ? 'owner' : 'member'
+
+  if (!project) {
+    return null
+  }
+
+  const role = String(project.owner) === userId ? 'owner' : 'member'
+  return role
 }
 
 export function updateProject(projectId: string, input: UpdateProjectInput) {
@@ -43,8 +48,10 @@ export function deleteProject(projectId: string) {
 
 export async function addMemberByEmail(projectId: string, email: string) {
   const user = await UserModel.findOne({ email })
-  if (!user)
+
+  if (!user) {
     return { ok: false as const, reason: ProjectErrorCode.USER_NOT_FOUND }
+  }
 
   const project = await ProjectModel.findOneAndUpdate(
     { _id: projectId, members: { $ne: user._id } },
@@ -53,8 +60,10 @@ export async function addMemberByEmail(projectId: string, email: string) {
   )
     .populate('owner', 'username email')
     .populate('members', 'username email')
-  if (!project)
+
+  if (!project) {
     return { ok: false as const, reason: ProjectErrorCode.ALREADY_MEMBER }
+  }
 
   return { ok: true as const, project }
 }
@@ -75,23 +84,31 @@ export async function removeMemberAs(
   targetId: string,
 ) {
   const callerRole = await getMemberRole(projectId, callerId)
-  if (!callerRole)
+
+  if (!callerRole) {
     return { ok: false as const, reason: ProjectErrorCode.NOT_FOUND }
+  }
 
   const isLeaving = targetId === callerId
-  if (callerRole !== 'owner' && !isLeaving)
+
+  if (callerRole !== 'owner' && !isLeaving) {
     return { ok: false as const, reason: ProjectErrorCode.NOT_PROJECT_OWNER }
+  }
 
   const targetRole = isLeaving
     ? callerRole
     : await getMemberRole(projectId, targetId)
-  if (!targetRole)
+
+  if (!targetRole) {
     return { ok: false as const, reason: ProjectErrorCode.MEMBER_NOT_FOUND }
-  if (targetRole === 'owner')
+  }
+
+  if (targetRole === 'owner') {
     return {
       ok: false as const,
       reason: ProjectErrorCode.OWNER_CANNOT_BE_REMOVED,
     }
+  }
 
   const project = await removeMember(projectId, targetId)
   return { ok: true as const, project, leftProject: isLeaving }
