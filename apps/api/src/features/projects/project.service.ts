@@ -1,12 +1,18 @@
 import { ProjectModel } from './project.model.js'
-import type { CreateProjectInput, UpdateProjectInput } from './project.schema.js'
+import type {
+  CreateProjectInput,
+  UpdateProjectInput,
+} from './project.schema.js'
 
 export function createProject(input: CreateProjectInput, ownerId: string) {
   return ProjectModel.create({ ...input, owner: ownerId, members: [ownerId] })
 }
 
 export function getProjectsByUser(userId: string) {
-  return ProjectModel.find({ members: userId }).populate('owner', 'username email')
+  return ProjectModel.find({ members: userId }).populate(
+    'owner',
+    'username email',
+  )
 }
 
 export function getProjectById(projectId: string) {

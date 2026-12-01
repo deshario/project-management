@@ -60,11 +60,9 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
 export async function addMember(req: Request<{ id: string }>, res: Response) {
   const { userId } = req.body
   if (!userId) {
-    res
-      .status(400)
-      .json({
-        error: { code: 'VALIDATION_ERROR', message: 'userId is required' },
-      })
+    res.status(400).json({
+      error: { code: 'VALIDATION_ERROR', message: 'userId is required' },
+    })
     return
   }
   const project = await projectService.addMember(req.params.id, userId)

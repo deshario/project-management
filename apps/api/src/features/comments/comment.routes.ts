@@ -7,5 +7,9 @@ export const commentRouter = Router()
 
 commentRouter.post('/', validateBody(createCommentSchema), controller.create)
 commentRouter.get('/task/:taskId', controller.listByTask)
-commentRouter.patch('/:id', validateBody(updateCommentSchema), controller.update)
+commentRouter.patch(
+  '/:id',
+  validateBody(updateCommentSchema),
+  controller.update,
+)
 commentRouter.delete('/:id', controller.remove)

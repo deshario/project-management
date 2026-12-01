@@ -20,8 +20,10 @@ export function getTaskById(taskId: string) {
 }
 
 export function updateTask(taskId: string, input: UpdateTaskInput) {
-  return TaskModel.findByIdAndUpdate(taskId, input, { new: true })
-    .populate('assignee', 'username email')
+  return TaskModel.findByIdAndUpdate(taskId, input, { new: true }).populate(
+    'assignee',
+    'username email',
+  )
 }
 
 export function deleteTask(taskId: string) {
@@ -29,11 +31,12 @@ export function deleteTask(taskId: string) {
 }
 
 export function getTasksBySprint(sprintId: string) {
-  return TaskModel.find({ sprint: sprintId })
-    .populate('assignee', 'username email')
+  return TaskModel.find({ sprint: sprintId }).populate(
+    'assignee',
+    'username email',
+  )
 }
 
 export function getTasksByEpic(epicId: string) {
-  return TaskModel.find({ epic: epicId })
-    .populate('assignee', 'username email')
+  return TaskModel.find({ epic: epicId }).populate('assignee', 'username email')
 }
