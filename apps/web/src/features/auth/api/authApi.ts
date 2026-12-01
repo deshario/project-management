@@ -1,32 +1,15 @@
-import { ApiError } from '@shared/api/ApiError'
+import { request } from '@shared/api/request'
 import type { AuthApi } from './types'
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`/api/auth${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init.headers },
-  })
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      body.error?.code ?? 'UNKNOWN_ERROR',
-      body.error?.message ?? 'Something went wrong',
-    )
-  }
-  return body as T
-}
 
 export const authApi: AuthApi = {
   register: (input) =>
-    request('/register', { method: 'POST', body: JSON.stringify(input) }),
+    request('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
   login: (input) =>
-    request('/login', { method: 'POST', body: JSON.stringify(input) }),
-  me: () => request('/me'),
-  logout: () => request('/logout', { method: 'POST' }),
+    request('/auth/login', { method: 'POST', body: JSON.stringify(input) }),
+  me: () => request('/auth/me'),
+  logout: () => request('/auth/logout', { method: 'POST' }),
   changePassword: (input) =>
-    request('/change-password', {
+    request('/auth/change-password', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
