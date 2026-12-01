@@ -25,3 +25,17 @@ export const registerSchema = z.object({
 })
 
 export type RegisterInput = z.infer<typeof registerSchema>
+
+export const loginSchema = z.object({
+  email: z
+    .string('Email is required')
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Enter a valid email address')),
+  password: z
+    .string('Password is required')
+    .min(1, 'Password is required')
+    .max(72, 'Password must be at most 72 characters'),
+})
+
+export type LoginInput = z.infer<typeof loginSchema>

@@ -1,8 +1,10 @@
 import type { Request, Response } from 'express'
 import { mongo } from 'mongoose'
 import { AuthErrorCode } from './auth.errors.js'
-import type { RegisterInput } from './auth.schema.js'
-import { registerUser } from './auth.service.js'
+import type { LoginInput, RegisterInput } from './auth.schema.js'
+import { loginUser, registerUser } from './auth.service.js'
+import { TOKEN_COOKIE_NAME, signToken, tokenCookieOptions } from './token.js'
+import { UserModel } from './user.model.js'
 
 const DUPLICATE_KEY_ERROR = 11000
 
@@ -17,18 +19,22 @@ const DUPLICATE_ERRORS = {
   },
 }
 
+type User = InstanceType<typeof UserModel>
+
+function toPublicUser(user: User) {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  }
+}
+
 export async function register(req: Request, res: Response) {
   try {
     const user = await registerUser(req.body as RegisterInput)
-    res.status(201).json({
-      user: {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
-    })
+    res.status(201).json({ user: toPublicUser(user) })
   } catch (err) {
     if (
       err instanceof mongo.MongoServerError &&
@@ -40,4 +46,36 @@ export async function register(req: Request, res: Response) {
     }
     throw err
   }
+}
+
+export async function login(req: Request, res: Response) {
+  const user = await loginUser(req.body as LoginInput)
+  if (!user) {
+    res.status(401).json({
+      error: {
+        code: AuthErrorCode.INVALID_CREDENTIALS,
+        message: 'Invalid email or password',
+      },
+    })
+    return
+  }
+  res.cookie(TOKEN_COOKIE_NAME, signToken(user.id), tokenCookieOptions)
+  res.json({ user: toPublicUser(user) })
+}
+
+export function logout(_req: Request, res: Response) {
+  res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
+  res.status(204).end()
+}
+
+export async function me(req: Request, res: Response) {
+  const user = await UserModel.findById(req.userId)
+  if (!user) {
+    res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
+    res.status(401).json({
+      error: { code: AuthErrorCode.UNAUTHENTICATED, message: 'Please log in' },
+    })
+    return
+  }
+  res.json({ user: toPublicUser(user) })
 }
