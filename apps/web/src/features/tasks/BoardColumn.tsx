@@ -24,8 +24,7 @@ interface BoardColumnProps {
   list: TaskList
   header: ReactNode
   tasks: Task[]
-  allTasks: Task[]
-  onDropTask: (task: Task, listId: string, dropIndex: number) => void
+  onDropTask: (taskId: string, listId: string, dropIndex: number) => void
   onToggleComplete: (task: Task) => void
   onOpenTask: (task: Task) => void
 }
@@ -34,7 +33,6 @@ export function BoardColumn({
   list,
   header,
   tasks,
-  allTasks,
   onDropTask,
   onToggleComplete,
   onOpenTask,
@@ -71,13 +69,10 @@ export function BoardColumn({
   function handleDrop(event: DragEvent) {
     event.preventDefault()
     const taskId = event.dataTransfer.getData('text/plain')
-    const task = allTasks.find((candidate) => candidate.id === taskId)
     const index = indexAt(event.clientY)
     setDropIndex(null)
 
-    if (task) {
-      onDropTask(task, list.id, index)
-    }
+    onDropTask(taskId, list.id, index)
   }
 
   return (

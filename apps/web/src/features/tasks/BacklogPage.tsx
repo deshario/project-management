@@ -16,12 +16,13 @@ import { useDisclosure } from '@mantine/hooks'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { errorMessage } from '@shared/api/errorMessage'
 import type { Task } from './api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
 import { byRank } from './ranking'
 import { PRIORITY_LABELS } from './taskLabels'
-import { TaskDetailsModal } from './TaskDetailsModal'
+import { TaskDetailsDrawer } from './TaskDetailsDrawer'
 import { TaskTitle } from './TaskTitle'
 import { toggleCompleted } from './toggleCompleted'
 import { useProjectLists } from './useProjectLists'
@@ -57,7 +58,7 @@ function Backlog({ projectId }: { projectId: string }) {
     try {
       await toggleCompleted(task, patchTask)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     }
   }
 
@@ -92,15 +93,12 @@ function Backlog({ projectId }: { projectId: string }) {
         onOpenTask={(task) => setOpenTaskId(task.id)}
       />
       {openTask && (
-        <TaskDetailsModal
+        <TaskDetailsDrawer
           key={openTask.id}
           task={openTask}
           members={members}
           onClose={() => setOpenTaskId(null)}
-          onSaved={(changes) => {
-            patchTask(openTask.id, changes)
-            setOpenTaskId(null)
-          }}
+          onSaved={(changes) => patchTask(openTask.id, changes)}
           onDeleted={() => {
             setOpenTaskId(null)
             reload()

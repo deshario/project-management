@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { errorMessage } from '@shared/api/errorMessage'
 import { tasksApi } from './api/tasksApi'
 import type { Task } from './api/types'
 
@@ -47,7 +48,7 @@ export function useProjectTasks(projectId: string) {
         if (!cancelled) {
           setState({
             status: 'error',
-            message: err instanceof Error ? err.message : String(err),
+            message: errorMessage(err),
           })
         }
       })

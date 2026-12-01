@@ -1,6 +1,7 @@
-import { Alert, Button, Group, Modal, Stack } from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
+import { errorMessage } from '@shared/api/errorMessage'
 import { tasksApi } from './api/tasksApi'
 import type { UserRef } from './api/types'
 import {
@@ -60,7 +61,7 @@ export function CreateTaskModal({
       form.reset()
       onCreated()
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : String(err))
+      setFormError(errorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -71,6 +72,14 @@ export function CreateTaskModal({
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack>
           {formError && <Alert color="red">{formError}</Alert>}
+          <TextInput
+            label="Title"
+            withAsterisk
+            data-autofocus
+            maxLength={200}
+            key={form.key('title')}
+            {...form.getInputProps('title')}
+          />
           <TaskFormFields form={form} members={members} />
           <Group justify="flex-end">
             <Button

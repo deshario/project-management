@@ -11,13 +11,14 @@ import {
 } from '@mantine/core'
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from './api/tasksApi'
 import type { Task, TaskList } from './api/types'
 import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
 import { ListHeader } from './ListHeader'
-import { TaskDetailsModal } from './TaskDetailsModal'
+import { TaskDetailsDrawer } from './TaskDetailsDrawer'
 import { byRank, rankBetween } from './ranking'
 import { toggleCompleted } from './toggleCompleted'
 import { useProjectLists } from './useProjectLists'
@@ -27,10 +28,6 @@ import { useProjectTeam } from './useProjectTeam'
 interface BoardError {
   title: string
   message: string
-}
-
-function errorMessage(err: unknown) {
-  return err instanceof Error ? err.message : String(err)
 }
 
 export function BoardPage({ currentUserId }: { currentUserId: string }) {
@@ -81,7 +78,16 @@ function Board({
     )
   }
 
-  async function moveTask(task: Task, listId: string, dropIndex: number) {
+  async function moveTask(taskId: string, listId: string, dropIndex: number) {
+    const task =
+      state.status === 'ready'
+        ? state.tasks.find(({ id }) => id === taskId)
+        : undefined
+
+    if (!task) {
+      return
+    }
+
     const shownTasks = tasksIn(listId)
     const currentIndex = shownTasks.findIndex(({ id }) => id === task.id)
     const isSameList = currentIndex !== -1
@@ -101,7 +107,7 @@ function Board({
     patchTask(task.id, { list: listId, rank })
     await run("Couldn't move task", async () => {
       try {
-        await tasksApi.move(task.id, { list: listId, rank })
+        await tasksApi.update(task.id, { list: listId, rank })
       } catch (err) {
         patchTask(task.id, { list: task.list, rank: task.rank })
         throw err
@@ -202,7 +208,6 @@ function Board({
               key={list.id}
               list={list}
               tasks={tasksIn(list.id)}
-              allTasks={state.tasks}
               onDropTask={moveTask}
               onToggleComplete={completeTask}
               onOpenTask={(task) => setOpenTaskId(task.id)}
@@ -226,15 +231,12 @@ function Board({
       </ScrollArea>
 
       {openTask && (
-        <TaskDetailsModal
+        <TaskDetailsDrawer
           key={openTask.id}
           task={openTask}
           members={members}
           onClose={() => setOpenTaskId(null)}
-          onSaved={(changes) => {
-            patchTask(openTask.id, changes)
-            setOpenTaskId(null)
-          }}
+          onSaved={(changes) => patchTask(openTask.id, changes)}
           onDeleted={() => {
             setOpenTaskId(null)
             reload()

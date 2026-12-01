@@ -11,16 +11,6 @@ export const tasksApi: TasksApi = {
       body: JSON.stringify(changes),
     }),
   remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
-  setCompleted: (id, completed) =>
-    request(`/tasks/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ completed }),
-    }),
-  move: (id, placement) =>
-    request(`/tasks/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(placement),
-    }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
   projectTeam: async (projectId) => {
     const { project } = await request<{
