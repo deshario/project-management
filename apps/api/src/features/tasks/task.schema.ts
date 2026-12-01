@@ -31,6 +31,8 @@ export const updateTaskSchema = z
   .object({
     ...taskFields,
     list: z.string().nullable(),
+    assignee: z.string().nullable(),
+    dueDate: z.string().datetime().nullable(),
     rank: z.string().min(1, 'Rank is required').max(100),
     completed: z.boolean(),
   })
