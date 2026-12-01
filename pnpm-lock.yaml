@@ -90,6 +90,9 @@ importers:
       '@mantine/hooks':
         specifier: ^9.8.1
         version: 9.8.1(react@19.3.1)
+      fractional-indexing:
+        specifier: ^4.0.0
+        version: 4.0.0
       lucide-react:
         specifier: ^1.73.0
         version: 1.73.0(@types/react@19.3.0)(react@19.3.1)

@@ -2,6 +2,7 @@ import {
   Alert,
   Avatar,
   Badge,
+  Box,
   Button,
   Card,
   Center,
@@ -13,10 +14,11 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { useParams } from 'react-router'
 import { tasksApi } from './api/tasksApi'
 import type { Task, TaskList } from './api/types'
+import { byRank, rankBetween } from './ranking'
 import { PRIORITY_LABELS } from './taskLabels'
 import { useProjectLists } from './useProjectLists'
 import { useProjectTasks } from './useProjectTasks'
@@ -34,22 +36,38 @@ export function BoardPage() {
 }
 
 function Board({ projectId }: { projectId: string }) {
-  const { state, retry, reload, setTaskList } = useProjectTasks(projectId)
+  const { state, retry, setTaskPlacement } = useProjectTasks(projectId)
   const lists = useProjectLists(projectId)
   const [moveError, setMoveError] = useState<string | null>(null)
 
-  async function moveTask(task: Task, listId: string) {
-    if (task.list === listId) {
+  const tasksIn = (listId: string) =>
+    state.status === 'ready'
+      ? state.tasks.filter((task) => task.list === listId).sort(byRank)
+      : []
+
+  async function moveTask(task: Task, listId: string, dropIndex: number) {
+    const shownTasks = tasksIn(listId)
+    const currentIndex = shownTasks.findIndex(({ id }) => id === task.id)
+    const isSameList = currentIndex !== -1
+    const targetIndex =
+      isSameList && currentIndex < dropIndex ? dropIndex - 1 : dropIndex
+
+    if (isSameList && targetIndex === currentIndex) {
       return
     }
 
+    const otherTasks = shownTasks.filter(({ id }) => id !== task.id)
+    const rank = rankBetween(
+      otherTasks[targetIndex - 1],
+      otherTasks[targetIndex],
+    )
+
     setMoveError(null)
-    setTaskList(task.id, listId)
+    setTaskPlacement(task.id, listId, rank)
     try {
-      await tasksApi.moveToList(task.id, listId)
-      reload()
+      await tasksApi.move(task.id, { list: listId, rank })
     } catch (err) {
-      setTaskList(task.id, task.list)
+      setTaskPlacement(task.id, task.list, task.rank)
       setMoveError(err instanceof Error ? err.message : String(err))
     }
   }
@@ -95,7 +113,7 @@ function Board({ projectId }: { projectId: string }) {
             <BoardColumn
               key={list.id}
               list={list}
-              tasks={state.tasks.filter((task) => task.list === list.id)}
+              tasks={tasksIn(list.id)}
               allTasks={state.tasks}
               onDropTask={moveTask}
             />
@@ -110,25 +128,48 @@ interface BoardColumnProps {
   list: TaskList
   tasks: Task[]
   allTasks: Task[]
-  onDropTask: (task: Task, listId: string) => void
+  onDropTask: (task: Task, listId: string, dropIndex: number) => void
 }
 
 function BoardColumn({ list, tasks, allTasks, onDropTask }: BoardColumnProps) {
-  const [isOver, setIsOver] = useState(false)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const cardsRef = useRef<HTMLDivElement>(null)
+
+  function indexAt(clientY: number) {
+    const cards = cardsRef.current?.querySelectorAll('[data-task-id]') ?? []
+    const index = [...cards].findIndex((card) => {
+      const { top, height } = card.getBoundingClientRect()
+
+      return clientY < top + height / 2
+    })
+
+    return index === -1 ? tasks.length : index
+  }
 
   function handleDragOver(event: DragEvent) {
     event.preventDefault()
-    setIsOver(true)
+    setDropIndex(indexAt(event.clientY))
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    const leftColumn =
+      !(event.relatedTarget instanceof Node) ||
+      !event.currentTarget.contains(event.relatedTarget)
+
+    if (leftColumn) {
+      setDropIndex(null)
+    }
   }
 
   function handleDrop(event: DragEvent) {
     event.preventDefault()
-    setIsOver(false)
     const taskId = event.dataTransfer.getData('text/plain')
     const task = allTasks.find((candidate) => candidate.id === taskId)
+    const index = indexAt(event.clientY)
+    setDropIndex(null)
 
     if (task) {
-      onDropTask(task, list.id)
+      onDropTask(task, list.id, index)
     }
   }
 
@@ -139,9 +180,8 @@ function BoardColumn({ list, tasks, allTasks, onDropTask }: BoardColumnProps) {
       radius="md"
       w={280}
       style={{ flexShrink: 0 }}
-      bg={isOver ? 'var(--mantine-color-default-hover)' : undefined}
       onDragOver={handleDragOver}
-      onDragLeave={() => setIsOver(false)}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       data-list-id={list.id}
     >
@@ -153,12 +193,28 @@ function BoardColumn({ list, tasks, allTasks, onDropTask }: BoardColumnProps) {
           {tasks.length}
         </Text>
       </Group>
-      <Stack gap="xs" mih={80}>
-        {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} />
+      <Stack ref={cardsRef} gap="xs" mih={80}>
+        {tasks.map((task, index) => (
+          <div key={task.id}>
+            {dropIndex === index && <DropMarker />}
+            <TaskCard task={task} />
+          </div>
         ))}
+        {dropIndex === tasks.length && <DropMarker />}
       </Stack>
     </Paper>
+  )
+}
+
+function DropMarker() {
+  return (
+    <Box
+      h={3}
+      mb={4}
+      bg="var(--mantine-primary-color-filled)"
+      style={{ borderRadius: 2 }}
+      data-drop-marker
+    />
   )
 }
 

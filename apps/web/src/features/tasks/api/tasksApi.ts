@@ -5,10 +5,10 @@ export const tasksApi: TasksApi = {
   listByProject: (projectId) => request(`/projects/${projectId}/tasks`),
   create: (input) =>
     request('/tasks', { method: 'POST', body: JSON.stringify(input) }),
-  moveToList: (id, list) =>
+  move: (id, placement) =>
     request(`/tasks/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ list }),
+      body: JSON.stringify(placement),
     }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
   projectMembers: async (projectId) => {
