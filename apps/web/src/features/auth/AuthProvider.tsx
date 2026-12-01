@@ -23,11 +23,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi
       .me()
       .then(({ user }) => {
-        if (!cancelled) setState({ status: 'authenticated', user })
+        if (!cancelled) {
+          setState({ status: 'authenticated', user })
+        }
       })
       .catch(() => {
-        if (!cancelled) setState(GUEST)
+        if (!cancelled) {
+          setState(GUEST)
+        }
       })
+
     return () => {
       cancelled = true
     }

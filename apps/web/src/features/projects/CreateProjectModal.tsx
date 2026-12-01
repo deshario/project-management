@@ -37,7 +37,9 @@ export function CreateProjectModal({
   })
 
   function handleClose() {
-    if (submitting) return
+    if (submitting) {
+      return
+    }
     form.reset()
     setFormError(null)
     onClose()

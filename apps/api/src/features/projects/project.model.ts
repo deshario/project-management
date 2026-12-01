@@ -30,6 +30,7 @@ const projectSchema = new Schema(
       transform: (_doc, ret) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, ...project } = ret
+
         return { id: String(_id), ...project }
       },
     },

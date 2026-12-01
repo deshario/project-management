@@ -7,6 +7,7 @@ export function rejectInvalidId(
   return (_req, res, next, value: string) => {
     if (!isObjectIdOrHexString(value)) {
       onInvalid(res)
+
       return
     }
 

@@ -30,7 +30,10 @@ export function signToken(userId: string) {
 export function verifyToken(token: string): { sub: string } | null {
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] })
-    if (typeof payload === 'string' || !payload.sub) return null
+    if (typeof payload === 'string' || !payload.sub) {
+      return null
+    }
+
     return { sub: payload.sub }
   } catch {
     return null

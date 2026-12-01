@@ -24,6 +24,7 @@ const epicSchema = new Schema(
       transform: (_doc, ret) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, ...epic } = ret
+
         return { id: String(_id), ...epic }
       },
     },

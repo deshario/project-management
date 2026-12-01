@@ -12,14 +12,18 @@ export async function registerUser({
   password,
 }: RegisterInput) {
   const passwordHash = await hashPassword(password)
+
   return UserModel.create({ email, username, passwordHash })
 }
 
 export async function loginUser({ email, password }: LoginInput) {
   const user = await UserModel.findOne({ email }).select('+passwordHash')
-  if (!user) return null
+  if (!user) {
+    return null
+  }
 
   const isValid = await verifyPassword(password, user.passwordHash)
+
   return isValid ? user : null
 }
 
@@ -49,5 +53,6 @@ export async function changeUserPassword(
 
   user.passwordHash = await hashPassword(newPassword)
   await user.save()
+
   return { ok: true, user }
 }

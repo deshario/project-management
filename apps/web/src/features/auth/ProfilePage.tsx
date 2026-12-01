@@ -57,7 +57,9 @@ function DetailRow({
 export function ProfilePage() {
   // Rendered under RequireAuth, so the user is always set here.
   const { user } = useAuth()
-  if (!user) return null
+  if (!user) {
+    return null
+  }
 
   return (
     <>

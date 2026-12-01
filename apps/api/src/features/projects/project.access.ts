@@ -11,11 +11,13 @@ export const requireProjectOwner: RequestHandler<{ id: string }> = async (
 
   if (!role) {
     sendProjectError(res, ProjectErrorCode.NOT_FOUND)
+
     return
   }
 
   if (role !== 'owner') {
     sendProjectError(res, ProjectErrorCode.NOT_PROJECT_OWNER)
+
     return
   }
 

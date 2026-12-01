@@ -42,15 +42,19 @@ export function ProjectsPage() {
     projectsApi
       .list()
       .then(({ projects }) => {
-        if (!cancelled) setState({ status: 'ready', projects })
+        if (!cancelled) {
+          setState({ status: 'ready', projects })
+        }
       })
       .catch((err: unknown) => {
-        if (!cancelled)
+        if (!cancelled) {
           setState({
             status: 'error',
             message: err instanceof Error ? err.message : String(err),
           })
+        }
       })
+
     return () => {
       cancelled = true
     }

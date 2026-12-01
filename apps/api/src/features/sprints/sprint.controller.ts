@@ -25,6 +25,7 @@ export async function getById(req: Request<{ id: string }>, res: Response) {
     res
       .status(404)
       .json({ error: { code: 'NOT_FOUND', message: 'Sprint not found' } })
+
     return
   }
   res.json({ sprint })
@@ -39,6 +40,7 @@ export async function update(
     res
       .status(404)
       .json({ error: { code: 'NOT_FOUND', message: 'Sprint not found' } })
+
     return
   }
   res.json({ sprint })
@@ -50,6 +52,7 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
     res
       .status(404)
       .json({ error: { code: 'NOT_FOUND', message: 'Sprint not found' } })
+
     return
   }
   res.status(204).end()

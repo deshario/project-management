@@ -50,8 +50,11 @@ export function RegisterPage() {
       })
     } catch (err) {
       const field = err instanceof ApiError && FIELD_BY_ERROR[err.code]
-      if (field) form.setFieldError(field, err.message)
-      else setFormError(err instanceof Error ? err.message : String(err))
+      if (field) {
+        form.setFieldError(field, err.message)
+      } else {
+        setFormError(err instanceof Error ? err.message : String(err))
+      }
     } finally {
       setSubmitting(false)
     }

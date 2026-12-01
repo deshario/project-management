@@ -31,6 +31,7 @@ export async function getById(req: Request<{ id: string }>, res: Response) {
 
   if (!project) {
     sendProjectError(res, ProjectErrorCode.NOT_FOUND)
+
     return
   }
   res.json({ project })
@@ -44,6 +45,7 @@ export async function update(
 
   if (!project) {
     sendProjectError(res, ProjectErrorCode.NOT_FOUND)
+
     return
   }
   res.json({ project })
@@ -54,6 +56,7 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
 
   if (!project) {
     sendProjectError(res, ProjectErrorCode.NOT_FOUND)
+
     return
   }
   res.status(204).end()
@@ -70,6 +73,7 @@ export async function addMember(
 
   if (!result.ok) {
     sendProjectError(res, result.reason)
+
     return
   }
   res.json({ project: result.project })
@@ -87,11 +91,13 @@ export async function removeMember(
 
   if (!result.ok) {
     sendProjectError(res, result.reason)
+
     return
   }
 
   if (result.leftProject) {
     res.status(204).end()
+
     return
   }
   res.json({ project: result.project })

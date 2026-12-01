@@ -19,7 +19,9 @@ export function DeleteProjectModal({
   const [error, setError] = useState<string | null>(null)
 
   function handleClose() {
-    if (deleting) return
+    if (deleting) {
+      return
+    }
     setError(null)
     onClose()
   }

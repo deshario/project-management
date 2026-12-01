@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import stylistic from '@stylistic/eslint-plugin'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
@@ -14,6 +15,7 @@ export default defineConfig([
         tsconfigRootDir: import.meta.dirname,
       },
     },
+    plugins: { '@stylistic': stylistic },
     rules: {
       '@typescript-eslint/consistent-type-assertions': [
         'warn',
@@ -26,6 +28,11 @@ export default defineConfig([
       ],
       complexity: ['warn', 10],
       'max-depth': ['warn', 4],
+      curly: ['error', 'all'],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: 'return' },
+      ],
     },
   },
 ])
