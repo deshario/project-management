@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const createProjectSchema = z.object({
+const projectFields = {
   name: z
     .string('Project name is required')
     .trim()
@@ -9,12 +9,15 @@ export const createProjectSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(500, 'Description must be at most 500 characters')
-    .optional()
-    .default(''),
+    .max(500, 'Description must be at most 500 characters'),
+}
+
+export const createProjectSchema = z.object({
+  ...projectFields,
+  description: projectFields.description.default(''),
 })
 
-export const updateProjectSchema = createProjectSchema.partial()
+export const updateProjectSchema = z.object(projectFields).partial()
 
 export const addMemberSchema = z.object({
   email: z

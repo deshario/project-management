@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const createEpicSchema = z.object({
+const epicFields = {
   name: z
     .string('Epic name is required')
     .trim()
@@ -9,13 +9,16 @@ export const createEpicSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(500, 'Description must be at most 500 characters')
-    .optional()
-    .default(''),
+    .max(500, 'Description must be at most 500 characters'),
   project: z.string('Project ID is required'),
+}
+
+export const createEpicSchema = z.object({
+  ...epicFields,
+  description: epicFields.description.default(''),
 })
 
-export const updateEpicSchema = createEpicSchema.partial()
+export const updateEpicSchema = z.object(epicFields).partial()
 
 export type CreateEpicInput = z.infer<typeof createEpicSchema>
 export type UpdateEpicInput = z.infer<typeof updateEpicSchema>
