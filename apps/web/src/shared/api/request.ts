@@ -1,0 +1,21 @@
+import { ApiError } from './ApiError'
+
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...init.headers },
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      body.error?.code ?? 'UNKNOWN_ERROR',
+      body.error?.message ?? 'Something went wrong',
+    )
+  }
+  return body as T
+}
