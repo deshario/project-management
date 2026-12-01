@@ -19,10 +19,12 @@ import { useParams } from 'react-router'
 import type { Task } from './api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
+import { byRank } from './ranking'
 import { PRIORITY_LABELS } from './taskLabels'
 import { TaskDetailsModal } from './TaskDetailsModal'
 import { TaskTitle } from './TaskTitle'
 import { toggleCompleted } from './toggleCompleted'
+import { useProjectLists } from './useProjectLists'
 import { useProjectTeam } from './useProjectTeam'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
 
@@ -40,6 +42,8 @@ export function BacklogPage() {
 function Backlog({ projectId }: { projectId: string }) {
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { members } = useProjectTeam(projectId)
+  const { lists } = useProjectLists(projectId)
+  const firstListId = [...(lists ?? [])].sort(byRank)[0]?.id ?? null
   const [createOpened, createModal] = useDisclosure(false)
   const [error, setError] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
@@ -98,6 +102,11 @@ function Backlog({ projectId }: { projectId: string }) {
             setOpenTaskId(null)
           }}
           onDeleted={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
+          firstListId={firstListId}
+          onMoved={() => {
             setOpenTaskId(null)
             reload()
           }}

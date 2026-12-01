@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Modal, Stack } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { Trash2 } from 'lucide-react'
+import { Kanban, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from './api/tasksApi'
@@ -19,6 +19,8 @@ interface TaskDetailsModalProps {
   onClose: () => void
   onSaved: (changes: Partial<Task>) => void
   onDeleted: () => void
+  firstListId: string | null
+  onMoved: () => void
 }
 
 export function TaskDetailsModal({
@@ -27,6 +29,8 @@ export function TaskDetailsModal({
   onClose,
   onSaved,
   onDeleted,
+  firstListId,
+  onMoved,
 }: TaskDetailsModalProps) {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -60,6 +64,21 @@ export function TaskDetailsModal({
     }
   }
 
+  const isOnBoard = task.list !== null
+  const moveTarget = isOnBoard ? null : firstListId
+
+  async function moveTask() {
+    setSaving(true)
+    setFormError(null)
+    try {
+      await tasksApi.move(task.id, { list: moveTarget })
+      onMoved()
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : String(err))
+      setSaving(false)
+    }
+  }
+
   async function deleteTask() {
     await tasksApi.remove(task.id)
     onDeleted()
@@ -78,15 +97,29 @@ export function TaskDetailsModal({
             {formError && <Alert color="red">{formError}</Alert>}
             <TaskFormFields form={form} members={members} />
             <Group justify="space-between">
-              <Button
-                variant="subtle"
-                color="red"
-                leftSection={<Trash2 size={16} />}
-                onClick={() => setConfirmingDelete(true)}
-                disabled={saving}
-              >
-                Delete task
-              </Button>
+              <Group gap="xs">
+                <Button
+                  variant="subtle"
+                  color="red"
+                  leftSection={<Trash2 size={16} />}
+                  onClick={() => setConfirmingDelete(true)}
+                  disabled={saving}
+                >
+                  Delete task
+                </Button>
+                {(isOnBoard || firstListId) && (
+                  <Button
+                    variant="subtle"
+                    leftSection={
+                      isOnBoard ? <Undo2 size={16} /> : <Kanban size={16} />
+                    }
+                    onClick={moveTask}
+                    disabled={saving}
+                  >
+                    {isOnBoard ? 'Move to backlog' : 'Move to board'}
+                  </Button>
+                )}
+              </Group>
               <Group gap="sm">
                 <Button variant="default" onClick={onClose} disabled={saving}>
                   Cancel

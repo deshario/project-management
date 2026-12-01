@@ -239,6 +239,11 @@ function Board({
             setOpenTaskId(null)
             reload()
           }}
+          firstListId={sortedLists[0]?.id ?? null}
+          onMoved={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
         />
       )}
 
