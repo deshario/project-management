@@ -32,6 +32,7 @@ export const updateTaskSchema = z
     ...taskFields,
     list: z.string().nullable(),
     rank: z.string().min(1, 'Rank is required').max(100),
+    completed: z.boolean(),
   })
   .partial()
 

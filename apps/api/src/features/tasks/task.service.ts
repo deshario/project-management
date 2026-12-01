@@ -79,6 +79,17 @@ async function placeTask(
   return { ok: true as const, rank }
 }
 
+function completedAtFor(
+  completed: boolean | undefined,
+  isAlreadyCompleted: boolean,
+) {
+  if (completed === undefined || (completed && isAlreadyCompleted)) {
+    return undefined
+  }
+
+  return completed ? new Date() : null
+}
+
 export async function updateTask(taskId: string, input: UpdateTaskInput) {
   const task = await TaskModel.findById(taskId)
 
@@ -96,7 +107,18 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
     return placement
   }
 
-  const changes = placement.rank ? { ...input, rank: placement.rank } : input
+  const { completed, ...fields } = input
+  const completedAt = completedAtFor(completed, Boolean(task.completedAt))
+  const changes: Record<string, unknown> = { ...fields }
+
+  if (placement.rank) {
+    changes.rank = placement.rank
+  }
+
+  if (completedAt !== undefined) {
+    changes.completedAt = completedAt
+  }
+
   const updatedTask = await TaskModel.findByIdAndUpdate(taskId, changes, {
     new: true,
   }).populate('assignee', 'username email')
