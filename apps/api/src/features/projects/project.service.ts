@@ -1,4 +1,8 @@
+import { isObjectIdOrHexString } from 'mongoose'
 import { UserModel } from '../auth/user.model.js'
+import { TaskListModel } from '../taskLists/taskList.model.js'
+import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
+import { deleteTasks } from '../tasks/task.service.js'
 import { ProjectErrorCode } from './project.errors.js'
 import { ProjectModel } from './project.model.js'
 import type {
@@ -6,8 +10,18 @@ import type {
   UpdateProjectInput,
 } from './project.schema.js'
 
-export function createProject(input: CreateProjectInput, ownerId: string) {
-  return ProjectModel.create({ ...input, owner: ownerId, members: [ownerId] })
+export async function createProject(
+  input: CreateProjectInput,
+  ownerId: string,
+) {
+  const project = await ProjectModel.create({
+    ...input,
+    owner: ownerId,
+    members: [ownerId],
+  })
+  await createDefaultTaskLists(project.id)
+
+  return project
 }
 
 export function getProjectsByUser(userId: string) {
@@ -25,6 +39,10 @@ export function getProjectForMember(projectId: string, userId: string) {
 }
 
 export async function getMemberRole(projectId: string, userId: string) {
+  if (!isObjectIdOrHexString(projectId)) {
+    return null
+  }
+
   const project = await ProjectModel.findOne({
     _id: projectId,
     members: userId,
@@ -43,8 +61,15 @@ export function updateProject(projectId: string, input: UpdateProjectInput) {
   return ProjectModel.findByIdAndUpdate(projectId, input, { new: true })
 }
 
-export function deleteProject(projectId: string) {
-  return ProjectModel.findByIdAndDelete(projectId)
+export async function deleteProject(projectId: string) {
+  const project = await ProjectModel.findByIdAndDelete(projectId)
+
+  if (project) {
+    await deleteTasks({ project: projectId })
+    await TaskListModel.deleteMany({ project: projectId })
+  }
+
+  return project
 }
 
 export async function addMemberByEmail(projectId: string, email: string) {

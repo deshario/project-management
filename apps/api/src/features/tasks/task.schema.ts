@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-const statuses = ['todo', 'in_progress', 'in_review', 'done'] as const
 const priorities = ['low', 'medium', 'high', 'critical'] as const
 
 const taskFields = {
@@ -13,10 +12,8 @@ const taskFields = {
     .string()
     .trim()
     .max(2000, 'Description must be at most 2000 characters'),
-  status: z.enum(statuses),
   priority: z.enum(priorities),
   assignee: z.string().optional(),
-  project: z.string('Project ID is required'),
   epic: z.string().optional(),
   sprint: z.string().optional(),
   dueDate: z.string().datetime().optional(),
@@ -24,12 +21,20 @@ const taskFields = {
 
 export const createTaskSchema = z.object({
   ...taskFields,
+  list: z.string().optional(),
+  project: z.string('Project ID is required'),
   description: taskFields.description.default(''),
-  status: taskFields.status.default('todo'),
   priority: taskFields.priority.default('medium'),
 })
 
-export const updateTaskSchema = z.object(taskFields).partial()
+export const updateTaskSchema = z
+  .object({
+    ...taskFields,
+    list: z.string().nullable(),
+    rank: z.string().min(1, 'Rank is required').max(100),
+    completed: z.boolean(),
+  })
+  .partial()
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>

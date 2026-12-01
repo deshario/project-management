@@ -1,12 +1,32 @@
 import { Router } from 'express'
+import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
 import { validateBody } from '../../middleware/validateBody.js'
+import {
+  requireMemberOfBodyProject,
+  requireMemberOfTaskProject,
+} from './task.access.js'
 import * as controller from './task.controller.js'
+import { TaskErrorCode, sendTaskError } from './task.errors.js'
 import { createTaskSchema, updateTaskSchema } from './task.schema.js'
 
 export const taskRouter = Router()
 
-taskRouter.post('/', validateBody(createTaskSchema), controller.create)
-taskRouter.get('/project/:projectId', controller.listByProject)
-taskRouter.get('/:id', controller.getById)
-taskRouter.patch('/:id', validateBody(updateTaskSchema), controller.update)
-taskRouter.delete('/:id', controller.remove)
+taskRouter.param(
+  'id',
+  rejectInvalidId((res) => sendTaskError(res, TaskErrorCode.TASK_NOT_FOUND)),
+)
+
+taskRouter.post(
+  '/',
+  validateBody(createTaskSchema),
+  requireMemberOfBodyProject,
+  controller.create,
+)
+taskRouter.get('/:id', requireMemberOfTaskProject, controller.getById)
+taskRouter.patch(
+  '/:id',
+  requireMemberOfTaskProject,
+  validateBody(updateTaskSchema),
+  controller.update,
+)
+taskRouter.delete('/:id', requireMemberOfTaskProject, controller.remove)
