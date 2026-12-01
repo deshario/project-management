@@ -1,14 +1,4 @@
-import type { TaskPriority, TaskStatus } from './api/types'
-
-export const STATUS_LABELS: Record<
-  TaskStatus,
-  { label: string; color: string }
-> = {
-  todo: { label: 'To do', color: 'gray' },
-  in_progress: { label: 'In progress', color: 'blue' },
-  in_review: { label: 'In review', color: 'violet' },
-  done: { label: 'Done', color: 'green' },
-}
+import type { TaskPriority } from './api/types'
 
 export const PRIORITY_LABELS: Record<
   TaskPriority,

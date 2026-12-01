@@ -17,7 +17,7 @@ import { Plus } from 'lucide-react'
 import { useParams } from 'react-router'
 import type { Task } from './api/types'
 import { CreateTaskModal } from './CreateTaskModal'
-import { PRIORITY_LABELS, STATUS_LABELS } from './taskLabels'
+import { PRIORITY_LABELS } from './taskLabels'
 import { useProjectMembers } from './useProjectMembers'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
 
@@ -91,10 +91,12 @@ function BacklogContent({
     )
   }
 
-  if (state.tasks.length === 0) {
+  const backlogTasks = state.tasks.filter((task) => task.list === null)
+
+  if (backlogTasks.length === 0) {
     return (
       <Text c="dimmed" py="xl" ta="center">
-        No tasks yet.
+        The backlog is empty.
       </Text>
     )
   }
@@ -105,14 +107,13 @@ function BacklogContent({
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Title</Table.Th>
-            <Table.Th w={140}>Status</Table.Th>
             <Table.Th w={120}>Priority</Table.Th>
             <Table.Th w={180}>Assignee</Table.Th>
             <Table.Th w={130}>Due date</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {state.tasks.map((task) => (
+          {backlogTasks.map((task) => (
             <TaskRow key={task.id} task={task} />
           ))}
         </Table.Tbody>
@@ -122,7 +123,6 @@ function BacklogContent({
 }
 
 function TaskRow({ task }: { task: Task }) {
-  const status = STATUS_LABELS[task.status]
   const priority = PRIORITY_LABELS[task.priority]
 
   return (
@@ -131,11 +131,6 @@ function TaskRow({ task }: { task: Task }) {
         <Text size="sm" fw={500} lineClamp={1}>
           {task.title}
         </Text>
-      </Table.Td>
-      <Table.Td>
-        <Badge variant="light" color={status.color} tt="none">
-          {status.label}
-        </Badge>
       </Table.Td>
       <Table.Td>
         <Badge variant="dot" color={priority.color} tt="none">

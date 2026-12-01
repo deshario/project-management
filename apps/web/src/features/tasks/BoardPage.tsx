@@ -8,7 +8,7 @@ import {
   Group,
   Loader,
   Paper,
-  SimpleGrid,
+  ScrollArea,
   Stack,
   Text,
   Title,
@@ -16,11 +16,10 @@ import {
 import { useState, type DragEvent } from 'react'
 import { useParams } from 'react-router'
 import { tasksApi } from './api/tasksApi'
-import type { Task, TaskStatus } from './api/types'
-import { PRIORITY_LABELS, STATUS_LABELS } from './taskLabels'
+import type { Task, TaskList } from './api/types'
+import { PRIORITY_LABELS } from './taskLabels'
+import { useProjectLists } from './useProjectLists'
 import { useProjectTasks } from './useProjectTasks'
-
-const COLUMNS: TaskStatus[] = ['todo', 'in_progress', 'in_review', 'done']
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -35,28 +34,30 @@ export function BoardPage() {
 }
 
 function Board({ projectId }: { projectId: string }) {
-  const { state, retry, setTaskStatus } = useProjectTasks(projectId)
+  const { state, retry, reload, setTaskList } = useProjectTasks(projectId)
+  const lists = useProjectLists(projectId)
   const [moveError, setMoveError] = useState<string | null>(null)
 
-  async function moveTask(task: Task, status: TaskStatus) {
-    if (task.status === status) {
+  async function moveTask(task: Task, listId: string) {
+    if (task.list === listId) {
       return
     }
 
     setMoveError(null)
-    setTaskStatus(task.id, status)
+    setTaskList(task.id, listId)
     try {
-      await tasksApi.updateStatus(task.id, status)
+      await tasksApi.moveToList(task.id, listId)
+      reload()
     } catch (err) {
-      setTaskStatus(task.id, task.status)
+      setTaskList(task.id, task.list)
       setMoveError(err instanceof Error ? err.message : String(err))
     }
   }
 
-  if (state.status === 'loading') {
+  if (state.status === 'loading' || lists === null) {
     return (
       <Center py="xl">
-        <Loader aria-label="Loading tasks" />
+        <Loader aria-label="Loading board" />
       </Center>
     )
   }
@@ -88,36 +89,32 @@ function Board({ projectId }: { projectId: string }) {
           {moveError}
         </Alert>
       )}
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
-        {COLUMNS.map((status) => (
-          <BoardColumn
-            key={status}
-            status={status}
-            tasks={state.tasks.filter((task) => task.status === status)}
-            allTasks={state.tasks}
-            onDropTask={moveTask}
-          />
-        ))}
-      </SimpleGrid>
+      <ScrollArea type="auto" offsetScrollbars>
+        <Group align="flex-start" wrap="nowrap" gap="md">
+          {lists.map((list) => (
+            <BoardColumn
+              key={list.id}
+              list={list}
+              tasks={state.tasks.filter((task) => task.list === list.id)}
+              allTasks={state.tasks}
+              onDropTask={moveTask}
+            />
+          ))}
+        </Group>
+      </ScrollArea>
     </Stack>
   )
 }
 
 interface BoardColumnProps {
-  status: TaskStatus
+  list: TaskList
   tasks: Task[]
   allTasks: Task[]
-  onDropTask: (task: Task, status: TaskStatus) => void
+  onDropTask: (task: Task, listId: string) => void
 }
 
-function BoardColumn({
-  status,
-  tasks,
-  allTasks,
-  onDropTask,
-}: BoardColumnProps) {
+function BoardColumn({ list, tasks, allTasks, onDropTask }: BoardColumnProps) {
   const [isOver, setIsOver] = useState(false)
-  const { label, color } = STATUS_LABELS[status]
 
   function handleDragOver(event: DragEvent) {
     event.preventDefault()
@@ -131,7 +128,7 @@ function BoardColumn({
     const task = allTasks.find((candidate) => candidate.id === taskId)
 
     if (task) {
-      onDropTask(task, status)
+      onDropTask(task, list.id)
     }
   }
 
@@ -140,16 +137,18 @@ function BoardColumn({
       withBorder
       p="sm"
       radius="md"
+      w={280}
+      style={{ flexShrink: 0 }}
       bg={isOver ? 'var(--mantine-color-default-hover)' : undefined}
       onDragOver={handleDragOver}
       onDragLeave={() => setIsOver(false)}
       onDrop={handleDrop}
-      data-status={status}
+      data-list-id={list.id}
     >
-      <Group justify="space-between" mb="sm">
-        <Badge variant="light" color={color} tt="none">
-          {label}
-        </Badge>
+      <Group justify="space-between" mb="sm" wrap="nowrap">
+        <Text size="sm" fw={600} truncate>
+          {list.name}
+        </Text>
         <Text size="xs" c="dimmed">
           {tasks.length}
         </Text>

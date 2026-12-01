@@ -1,5 +1,3 @@
-export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done'
-
 export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
 
 export interface UserRef {
@@ -17,8 +15,10 @@ export interface Task {
   id: string
   title: string
   description: string
-  status: TaskStatus
   priority: TaskPriority
+  list: string | null
+  rank: string
+  completedAt: string | null
   assignee: UserRef | null
   project: string
   epic: NamedRef | null
@@ -26,6 +26,12 @@ export interface Task {
   dueDate: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface TaskList {
+  id: string
+  name: string
+  rank: string
 }
 
 export interface CreateTaskInput {
@@ -40,6 +46,7 @@ export interface CreateTaskInput {
 export interface TasksApi {
   listByProject(projectId: string): Promise<{ tasks: Task[] }>
   create(input: CreateTaskInput): Promise<{ task: unknown }>
-  updateStatus(id: string, status: TaskStatus): Promise<{ task: unknown }>
+  moveToList(id: string, list: string | null): Promise<{ task: unknown }>
+  lists(projectId: string): Promise<{ lists: TaskList[] }>
   projectMembers(projectId: string): Promise<UserRef[]>
 }
