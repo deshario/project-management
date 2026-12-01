@@ -24,6 +24,7 @@ const commentSchema = new Schema(
       transform: (_doc, ret) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, ...comment } = ret
+
         return { id: String(_id), ...comment }
       },
     },

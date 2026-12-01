@@ -8,6 +8,7 @@ export const requireAuth: RequestHandler = (req, res, next) => {
     res.status(401).json({
       error: { code: AuthErrorCode.UNAUTHENTICATED, message: 'Please log in' },
     })
+
     return
   }
   req.userId = payload.sub

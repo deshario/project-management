@@ -6,7 +6,9 @@ import { useAuth } from './useAuth'
 
 export function UserMenu() {
   const { user, logout } = useAuth()
-  if (!user) return null
+  if (!user) {
+    return null
+  }
 
   return (
     <Menu position="bottom-end" width={220} withinPortal>

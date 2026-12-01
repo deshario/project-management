@@ -47,6 +47,7 @@ export async function register(req: BodyRequest<RegisterInput>, res: Response) {
     ) {
       const field = err.keyPattern?.username ? 'username' : 'email'
       res.status(409).json({ error: DUPLICATE_ERRORS[field] })
+
       return
     }
     throw err
@@ -62,6 +63,7 @@ export async function login(req: BodyRequest<LoginInput>, res: Response) {
         message: 'Invalid email or password',
       },
     })
+
     return
   }
   res.cookie(TOKEN_COOKIE_NAME, signToken(user.id), tokenCookieOptions)
@@ -84,6 +86,7 @@ export async function me(req: Request, res: Response) {
   const user = await UserModel.findById(req.userId)
   if (!user) {
     rejectUnknownUser(res)
+
     return
   }
   res.json({ user: toPublicUser(user) })
@@ -97,6 +100,7 @@ export async function changePassword(
   if (!result.ok) {
     if (result.reason === 'USER_NOT_FOUND') {
       rejectUnknownUser(res)
+
       return
     }
     res.status(400).json({
@@ -105,6 +109,7 @@ export async function changePassword(
         message: 'Current password is incorrect',
       },
     })
+
     return
   }
   res.json({ user: toPublicUser(result.user) })

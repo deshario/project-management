@@ -17,5 +17,6 @@ export async function request<T>(
       body.error?.message ?? 'Something went wrong',
     )
   }
+
   return body as T
 }

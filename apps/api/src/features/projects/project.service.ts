@@ -35,6 +35,7 @@ export async function getMemberRole(projectId: string, userId: string) {
   }
 
   const role = String(project.owner) === userId ? 'owner' : 'member'
+
   return role
 }
 
@@ -111,5 +112,6 @@ export async function removeMemberAs(
   }
 
   const project = await removeMember(projectId, targetId)
+
   return { ok: true as const, project, leftProject: isLeaving }
 }

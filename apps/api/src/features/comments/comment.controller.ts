@@ -32,6 +32,7 @@ export async function update(
     res
       .status(404)
       .json({ error: { code: 'NOT_FOUND', message: 'Comment not found' } })
+
     return
   }
   res.json({ comment })
@@ -43,6 +44,7 @@ export async function remove(req: Request<{ id: string }>, res: Response) {
     res
       .status(404)
       .json({ error: { code: 'NOT_FOUND', message: 'Comment not found' } })
+
     return
   }
   res.status(204).end()

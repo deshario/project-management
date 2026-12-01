@@ -32,6 +32,7 @@ type State =
 
 export function ProjectSettingsPage() {
   const { projectId = '' } = useParams()
+
   return <ProjectSettings key={projectId} projectId={projectId} />
 }
 
@@ -43,18 +44,24 @@ function ProjectSettings({ projectId }: { projectId: string }) {
     projectsApi
       .get(projectId)
       .then(({ project }) => {
-        if (!cancelled) setState({ status: 'ready', project })
+        if (!cancelled) {
+          setState({ status: 'ready', project })
+        }
       })
       .catch((err: unknown) => {
-        if (cancelled) return
-        if (err instanceof ApiError && err.status === 404)
+        if (cancelled) {
+          return
+        }
+        if (err instanceof ApiError && err.status === 404) {
           setState({ status: 'not-found' })
-        else
+        } else {
           setState({
             status: 'error',
             message: err instanceof Error ? err.message : String(err),
           })
+        }
       })
+
     return () => {
       cancelled = true
     }

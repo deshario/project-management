@@ -28,6 +28,7 @@ const userSchema = new Schema(
       transform: (_doc: unknown, ret: Record<string, unknown>) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, passwordHash, ...user } = ret
+
         return { id: String(_id), ...user }
       },
     },

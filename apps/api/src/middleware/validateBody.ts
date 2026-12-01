@@ -14,6 +14,7 @@ export function validateBody(schema: z.ZodType): RequestHandler {
           message: result.error.issues[0].message,
         },
       })
+
       return
     }
 

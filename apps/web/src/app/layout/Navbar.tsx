@@ -97,6 +97,7 @@ export function Navbar({
               ))}
             {group.links.map(({ to: pattern, label, icon: Icon }) => {
               const to = generatePath(pattern, { projectId })
+
               return (
                 <Tooltip
                   key={pattern}
