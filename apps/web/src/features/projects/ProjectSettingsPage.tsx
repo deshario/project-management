@@ -16,20 +16,14 @@ import {
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { CircleCheck } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError } from '@shared/api/ApiError'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
 import { MembersSection } from './MembersSection'
+import { useProject } from './useProject'
 import { validateProjectDescription, validateProjectName } from './validation'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'not-found' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; project: ProjectDetail }
 
 export function ProjectSettingsPage({
   currentUserId,
@@ -54,35 +48,7 @@ function ProjectSettings({
   projectId: string
   currentUserId: string
 }) {
-  const [state, setState] = useState<State>({ status: 'loading' })
-
-  useEffect(() => {
-    let cancelled = false
-    projectsApi
-      .get(projectId)
-      .then(({ project }) => {
-        if (!cancelled) {
-          setState({ status: 'ready', project })
-        }
-      })
-      .catch((err: unknown) => {
-        if (cancelled) {
-          return
-        }
-        if (err instanceof ApiError && err.status === 404) {
-          setState({ status: 'not-found' })
-        } else {
-          setState({
-            status: 'error',
-            message: err instanceof Error ? err.message : String(err),
-          })
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [projectId])
+  const state = useProject(projectId)
 
   if (state.status === 'loading') {
     return (
@@ -114,30 +80,22 @@ function ProjectSettings({
     )
   }
 
-  const isOwner = state.project.owner.id === currentUserId
-
   return (
-    <SettingsContent
-      project={state.project}
-      isOwner={isOwner}
-      currentUserId={currentUserId}
-    />
+    <SettingsContent project={state.project} currentUserId={currentUserId} />
   )
 }
 
 function SettingsContent({
   project,
-  isOwner,
   currentUserId,
 }: {
   project: ProjectDetail
-  isOwner: boolean
   currentUserId: string
 }) {
   const navigate = useNavigate()
   const [name, setName] = useState(project.name)
-  const [deleteOpened, deleteModal] = useDisclosure(false)
-  const [leaveOpened, leaveModal] = useDisclosure(false)
+  const [confirmOpened, confirmModal] = useDisclosure(false)
+  const isOwner = project.owner.id === currentUserId
 
   async function deleteProject() {
     await projectsApi.remove(project.id)
@@ -148,6 +106,31 @@ function SettingsContent({
     await projectsApi.leave(project.id, currentUserId)
     navigate('/projects', { replace: true })
   }
+
+  const dangerAction = isOwner
+    ? {
+        title: 'Delete project',
+        action: 'Delete this project',
+        description: "Permanently delete this project. This can't be undone.",
+        confirmMessage: (
+          <>
+            Delete <b>{name}</b>? This can't be undone.
+          </>
+        ),
+        onConfirm: deleteProject,
+      }
+    : {
+        title: 'Leave project',
+        action: 'Leave this project',
+        description: "You'll lose access until the owner adds you again.",
+        confirmMessage: (
+          <>
+            Leave <b>{name}</b>? You'll lose access until the owner adds you
+            again.
+          </>
+        ),
+        onConfirm: leaveProject,
+      }
 
   return (
     <Stack gap="lg">
@@ -166,47 +149,20 @@ function SettingsContent({
         />
       </GeneralSection>
 
-      {isOwner ? (
-        <DangerZone
-          action="Delete this project"
-          description="Permanently delete this project. This can't be undone."
-          buttonLabel="Delete project"
-          onClick={deleteModal.open}
-        />
-      ) : (
-        <DangerZone
-          action="Leave this project"
-          description="You'll lose access until the owner adds you again."
-          buttonLabel="Leave project"
-          onClick={leaveModal.open}
-        />
-      )}
-
-      <ConfirmModal
-        opened={deleteOpened}
-        title="Delete project"
-        message={
-          <>
-            Delete <b>{name}</b>? This can't be undone.
-          </>
-        }
-        confirmLabel="Delete project"
-        onConfirm={deleteProject}
-        onClose={deleteModal.close}
+      <DangerZone
+        action={dangerAction.action}
+        description={dangerAction.description}
+        buttonLabel={dangerAction.title}
+        onClick={confirmModal.open}
       />
 
       <ConfirmModal
-        opened={leaveOpened}
-        title="Leave project"
-        message={
-          <>
-            Leave <b>{name}</b>? You'll lose access until the owner adds you
-            again.
-          </>
-        }
-        confirmLabel="Leave project"
-        onConfirm={leaveProject}
-        onClose={leaveModal.close}
+        opened={confirmOpened}
+        title={dangerAction.title}
+        message={dangerAction.confirmMessage}
+        confirmLabel={dangerAction.title}
+        onConfirm={dangerAction.onConfirm}
+        onClose={confirmModal.close}
       />
     </Stack>
   )

@@ -27,7 +27,7 @@ export function AddMemberForm({ projectId, onAdded }: AddMemberFormProps) {
     setSubmitting(true)
     setFormError(null)
     try {
-      const { project } = await projectsApi.addMember(projectId, email.trim())
+      const { project } = await projectsApi.addMember(projectId, email)
       form.reset()
       onAdded(project.members)
     } catch (err) {
