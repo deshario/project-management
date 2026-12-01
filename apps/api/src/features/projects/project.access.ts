@@ -23,3 +23,19 @@ export const requireProjectOwner: RequestHandler<{ id: string }> = async (
 
   next()
 }
+
+export const requireProjectMember: RequestHandler<{ id: string }> = async (
+  req,
+  res,
+  next,
+) => {
+  const role = await getMemberRole(req.params.id, req.userId ?? '')
+
+  if (!role) {
+    sendProjectError(res, ProjectErrorCode.NOT_FOUND)
+
+    return
+  }
+
+  next()
+}
