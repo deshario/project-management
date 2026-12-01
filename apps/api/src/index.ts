@@ -9,6 +9,7 @@ import { taskRouter } from './features/tasks/task.routes.js'
 import { commentRouter } from './features/comments/comment.routes.js'
 import { epicRouter } from './features/epics/epic.routes.js'
 import { sprintRouter } from './features/sprints/sprint.routes.js'
+import { requireAuth } from './middleware/requireAuth.js'
 
 const app = express()
 app.use(cors())
@@ -20,11 +21,11 @@ app.get('/', (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
-app.use('/api/projects', projectRouter)
-app.use('/api/tasks', taskRouter)
-app.use('/api/comments', commentRouter)
-app.use('/api/epics', epicRouter)
-app.use('/api/sprints', sprintRouter)
+app.use('/api/projects', requireAuth, projectRouter)
+app.use('/api/tasks', requireAuth, taskRouter)
+app.use('/api/comments', requireAuth, commentRouter)
+app.use('/api/epics', requireAuth, epicRouter)
+app.use('/api/sprints', requireAuth, sprintRouter)
 
 await connectDB(env.MONGODB_URI)
 
