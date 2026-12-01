@@ -32,7 +32,7 @@ const taskSchema = new Schema(
     list: {
       type: Schema.Types.ObjectId,
       ref: 'TaskList',
-      required: true,
+      default: null,
       index: true,
     },
     rank: {

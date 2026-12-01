@@ -13,7 +13,6 @@ const taskFields = {
     .trim()
     .max(2000, 'Description must be at most 2000 characters'),
   priority: z.enum(priorities),
-  list: z.string('List is required'),
   assignee: z.string().optional(),
   epic: z.string().optional(),
   sprint: z.string().optional(),
@@ -22,6 +21,7 @@ const taskFields = {
 
 export const createTaskSchema = z.object({
   ...taskFields,
+  list: z.string().optional(),
   project: z.string('Project ID is required'),
   description: taskFields.description.default(''),
   priority: taskFields.priority.default('medium'),
@@ -30,6 +30,7 @@ export const createTaskSchema = z.object({
 export const updateTaskSchema = z
   .object({
     ...taskFields,
+    list: z.string().nullable(),
     rank: z.string().min(1, 'Rank is required').max(100),
   })
   .partial()

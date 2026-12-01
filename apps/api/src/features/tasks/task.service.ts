@@ -14,8 +14,8 @@ async function findListInProject(listId: string, projectId: string) {
   return TaskListModel.findOne({ _id: listId, project: projectId })
 }
 
-async function rankAtEndOf(listId: string) {
-  const lastTask = await TaskModel.findOne({ list: listId })
+async function rankAtEndOf(projectId: string, listId: string | null) {
+  const lastTask = await TaskModel.findOne({ project: projectId, list: listId })
     .sort({ rank: -1 })
     .select('rank')
     .lean<{ rank: string }>()
@@ -24,14 +24,18 @@ async function rankAtEndOf(listId: string) {
 }
 
 export async function createTask(input: CreateTaskInput) {
-  const list = await findListInProject(input.list, input.project)
+  const listId = input.list ?? null
 
-  if (!list) {
-    return { ok: false as const, reason: TaskErrorCode.LIST_NOT_FOUND }
+  if (listId) {
+    const list = await findListInProject(listId, input.project)
+
+    if (!list) {
+      return { ok: false as const, reason: TaskErrorCode.LIST_NOT_FOUND }
+    }
   }
 
-  const rank = await rankAtEndOf(input.list)
-  const task = await TaskModel.create({ ...input, rank })
+  const rank = await rankAtEndOf(input.project, listId)
+  const task = await TaskModel.create({ ...input, list: listId, rank })
 
   return { ok: true as const, task }
 }
@@ -51,6 +55,30 @@ export function getTaskById(taskId: string) {
     .populate('sprint', 'name')
 }
 
+async function placeTask(
+  projectId: string,
+  currentListId: string | null,
+  input: UpdateTaskInput,
+) {
+  const isMoving = input.list !== undefined && input.list !== currentListId
+
+  if (isMoving && input.list) {
+    const list = await findListInProject(input.list, projectId)
+
+    if (!list) {
+      return { ok: false as const, reason: TaskErrorCode.LIST_NOT_FOUND }
+    }
+  }
+
+  if (input.rank || !isMoving) {
+    return { ok: true as const, rank: input.rank }
+  }
+
+  const rank = await rankAtEndOf(projectId, input.list ?? null)
+
+  return { ok: true as const, rank }
+}
+
 export async function updateTask(taskId: string, input: UpdateTaskInput) {
   const task = await TaskModel.findById(taskId)
 
@@ -58,20 +86,17 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
     return { ok: false as const, reason: TaskErrorCode.TASK_NOT_FOUND }
   }
 
-  const targetListId =
-    input.list && input.list !== String(task.list) ? input.list : null
+  const placement = await placeTask(
+    String(task.project),
+    task.list ? String(task.list) : null,
+    input,
+  )
 
-  if (targetListId) {
-    const list = await findListInProject(targetListId, String(task.project))
-
-    if (!list) {
-      return { ok: false as const, reason: TaskErrorCode.LIST_NOT_FOUND }
-    }
+  if (!placement.ok) {
+    return placement
   }
 
-  const rank =
-    input.rank ?? (targetListId ? await rankAtEndOf(targetListId) : undefined)
-  const changes = rank ? { ...input, rank } : input
+  const changes = placement.rank ? { ...input, rank: placement.rank } : input
   const updatedTask = await TaskModel.findByIdAndUpdate(taskId, changes, {
     new: true,
   }).populate('assignee', 'username email')
