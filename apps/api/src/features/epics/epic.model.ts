@@ -22,6 +22,7 @@ const epicSchema = new Schema(
     timestamps: true,
     toJSON: {
       transform: (_doc, ret) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, ...epic } = ret
         return { id: String(_id), ...epic }
       },

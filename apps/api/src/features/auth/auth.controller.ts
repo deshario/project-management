@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express'
+import type { BodyRequest } from '../../types/http.js'
 import { mongo } from 'mongoose'
 import { AuthErrorCode } from './auth.errors.js'
 import type {
@@ -35,10 +36,7 @@ function toPublicUser(user: User) {
   }
 }
 
-export async function register(
-  req: Request<Record<string, string>, unknown, RegisterInput>,
-  res: Response,
-) {
+export async function register(req: BodyRequest<RegisterInput>, res: Response) {
   try {
     const user = await registerUser(req.body)
     res.status(201).json({ user: toPublicUser(user) })
@@ -55,10 +53,7 @@ export async function register(
   }
 }
 
-export async function login(
-  req: Request<Record<string, string>, unknown, LoginInput>,
-  res: Response,
-) {
+export async function login(req: BodyRequest<LoginInput>, res: Response) {
   const user = await loginUser(req.body)
   if (!user) {
     res.status(401).json({
@@ -95,7 +90,7 @@ export async function me(req: Request, res: Response) {
 }
 
 export async function changePassword(
-  req: Request<Record<string, string>, unknown, ChangePasswordInput>,
+  req: BodyRequest<ChangePasswordInput>,
   res: Response,
 ) {
   const result = await changeUserPassword(req.userId ?? '', req.body)

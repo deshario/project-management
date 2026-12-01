@@ -1,4 +1,4 @@
-import { Schema, model, Types } from 'mongoose'
+import { Schema, model } from 'mongoose'
 
 const projectSchema = new Schema(
   {
@@ -28,6 +28,7 @@ const projectSchema = new Schema(
     timestamps: true,
     toJSON: {
       transform: (_doc, ret) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _id, __v, ...project } = ret
         return { id: String(_id), ...project }
       },
