@@ -50,8 +50,9 @@ export function AddMemberForm({ projectId, onAdded }: AddMemberFormProps) {
         {formError && <Alert color="red">{formError}</Alert>}
         <Group align="flex-start" gap="sm" wrap="nowrap">
           <TextInput
-            placeholder="Add member by email"
+            placeholder="Email address"
             aria-label="Member email"
+            data-autofocus
             type="email"
             flex={1}
             key={form.key('email')}

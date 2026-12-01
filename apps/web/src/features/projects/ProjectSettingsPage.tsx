@@ -16,7 +16,7 @@ import {
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { CircleCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '@shared/api/ApiError'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
@@ -157,15 +157,14 @@ function SettingsContent({
         <OwnedBy owner={project.owner} />
       </Stack>
 
-      <GeneralSection project={project} readOnly={!isOwner} onSaved={setName} />
-
-      <MembersSection
-        projectId={project.id}
-        ownerId={project.owner.id}
-        initialMembers={project.members}
-        currentUserId={currentUserId}
-        canManage={isOwner}
-      />
+      <GeneralSection project={project} readOnly={!isOwner} onSaved={setName}>
+        <MembersSection
+          projectId={project.id}
+          ownerId={project.owner.id}
+          initialMembers={project.members}
+          canManage={isOwner}
+        />
+      </GeneralSection>
 
       {isOwner ? (
         <DangerZone
@@ -261,11 +260,14 @@ function GeneralSection({
   project,
   readOnly,
   onSaved,
+  children,
 }: {
   project: ProjectDetail
   readOnly: boolean
   onSaved: (name: string) => void
+  children: ReactNode
 }) {
+  const formId = useId()
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<
     { ok: true } | { ok: false; message: string } | null
@@ -300,48 +302,51 @@ function GeneralSection({
 
   return (
     <Card withBorder padding="lg">
-      <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-        <Stack>
-          <Title order={3} fz="md" fw={600}>
-            General
-          </Title>
-          {readOnly && (
-            <Text size="sm" c="dimmed">
-              Only the project owner can change these settings.
-            </Text>
-          )}
-          {status?.ok && (
-            <Alert color="teal" icon={<CircleCheck size={16} />}>
-              Changes saved
-            </Alert>
-          )}
-          {status?.ok === false && <Alert color="red">{status.message}</Alert>}
-          <TextInput
-            label="Name"
-            withAsterisk={!readOnly}
-            readOnly={readOnly}
-            maxLength={100}
-            key={form.key('name')}
-            {...form.getInputProps('name')}
-          />
-          <Textarea
-            label="Description"
-            autosize
-            minRows={3}
-            readOnly={readOnly}
-            maxLength={500}
-            key={form.key('description')}
-            {...form.getInputProps('description')}
-          />
-          {!readOnly && (
-            <Group justify="flex-end">
-              <Button type="submit" loading={saving}>
-                Save changes
-              </Button>
-            </Group>
-          )}
-        </Stack>
-      </form>
+      <Stack>
+        <Title order={3} fz="md" fw={600}>
+          General
+        </Title>
+        {readOnly && (
+          <Text size="sm" c="dimmed">
+            Only the project owner can change these settings.
+          </Text>
+        )}
+        {status?.ok && (
+          <Alert color="teal" icon={<CircleCheck size={16} />}>
+            Changes saved
+          </Alert>
+        )}
+        {status?.ok === false && <Alert color="red">{status.message}</Alert>}
+        <form id={formId} onSubmit={form.onSubmit(handleSubmit)} noValidate>
+          <Stack>
+            <TextInput
+              label="Name"
+              withAsterisk={!readOnly}
+              readOnly={readOnly}
+              maxLength={100}
+              key={form.key('name')}
+              {...form.getInputProps('name')}
+            />
+            <Textarea
+              label="Description"
+              autosize
+              minRows={3}
+              readOnly={readOnly}
+              maxLength={500}
+              key={form.key('description')}
+              {...form.getInputProps('description')}
+            />
+          </Stack>
+        </form>
+        {children}
+        {!readOnly && (
+          <Group justify="flex-end">
+            <Button type="submit" form={formId} loading={saving}>
+              Save changes
+            </Button>
+          </Group>
+        )}
+      </Stack>
     </Card>
   )
 }

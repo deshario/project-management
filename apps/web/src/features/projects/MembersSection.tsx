@@ -1,16 +1,13 @@
 import {
-  ActionIcon,
   Avatar,
   Badge,
-  Card,
-  Divider,
+  CloseButton,
   Group,
+  Popover,
   Stack,
   Text,
-  Title,
-  Tooltip,
 } from '@mantine/core'
-import { UserMinus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { AddMemberForm } from './AddMemberForm'
@@ -21,7 +18,6 @@ interface MembersSectionProps {
   projectId: string
   ownerId: string
   initialMembers: UserRef[]
-  currentUserId: string
   canManage: boolean
 }
 
@@ -29,11 +25,16 @@ export function MembersSection({
   projectId,
   ownerId,
   initialMembers,
-  currentUserId,
   canManage,
 }: MembersSectionProps) {
   const [members, setMembers] = useState(initialMembers)
   const [memberToRemove, setMemberToRemove] = useState<UserRef | null>(null)
+  const [addOpened, setAddOpened] = useState(false)
+
+  function handleAdded(updatedMembers: UserRef[]) {
+    setMembers(updatedMembers)
+    setAddOpened(false)
+  }
 
   async function removeMember() {
     if (!memberToRemove) {
@@ -49,51 +50,57 @@ export function MembersSection({
   }
 
   return (
-    <Card withBorder padding="lg">
-      <Stack>
-        <Title order={3} fz="md" fw={600}>
-          Members ({members.length})
-        </Title>
+    <Stack gap="sm">
+      <Text size="sm" fw={500}>
+        Members ({members.length})
+      </Text>
+      <Group gap="xs">
+        {members.map((member) => (
+          <MemberBadge
+            key={member.id}
+            member={member}
+            isOwner={member.id === ownerId}
+            onRemove={
+              canManage && member.id !== ownerId
+                ? () => setMemberToRemove(member)
+                : undefined
+            }
+          />
+        ))}
         {canManage && (
-          <>
-            <AddMemberForm projectId={projectId} onAdded={setMembers} />
-            <Divider />
-          </>
+          <Popover
+            opened={addOpened}
+            onChange={setAddOpened}
+            position="bottom-start"
+            width={340}
+            trapFocus
+            withArrow
+            shadow="md"
+          >
+            <Popover.Target>
+              <Badge
+                component="button"
+                type="button"
+                size="xl"
+                radius="xl"
+                variant="outline"
+                color="gray"
+                tt="none"
+                fw={500}
+                fz="sm"
+                leftSection={<Plus size={14} />}
+                style={{ borderStyle: 'dashed', cursor: 'pointer' }}
+                onClick={() => setAddOpened((opened) => !opened)}
+              >
+                Add member
+              </Badge>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <AddMemberForm projectId={projectId} onAdded={handleAdded} />
+            </Popover.Dropdown>
+          </Popover>
         )}
-        <Stack gap="sm">
-          {members.map((member) => (
-            <Group key={member.id} gap="sm" wrap="nowrap">
-              <Avatar name={member.username} color="initials" size="md" />
-              <Text size="sm" fw={500} truncate>
-                {member.username}
-              </Text>
-              {member.id === currentUserId && (
-                <Text size="sm" c="dimmed">
-                  (you)
-                </Text>
-              )}
-              {member.id === ownerId && (
-                <Badge variant="light" size="sm">
-                  Owner
-                </Badge>
-              )}
-              {canManage && member.id !== ownerId && (
-                <Tooltip label="Remove member">
-                  <ActionIcon
-                    variant="subtle"
-                    color="red"
-                    ml="auto"
-                    aria-label={`Remove ${member.username}`}
-                    onClick={() => setMemberToRemove(member)}
-                  >
-                    <UserMinus size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-            </Group>
-          ))}
-        </Stack>
-      </Stack>
+      </Group>
 
       <ConfirmModal
         opened={memberToRemove !== null}
@@ -107,6 +114,40 @@ export function MembersSection({
         onConfirm={removeMember}
         onClose={() => setMemberToRemove(null)}
       />
-    </Card>
+    </Stack>
+  )
+}
+
+interface MemberBadgeProps {
+  member: UserRef
+  isOwner: boolean
+  onRemove?: () => void
+}
+
+function MemberBadge({ member, isOwner, onRemove }: MemberBadgeProps) {
+  return (
+    <Badge
+      size="xl"
+      radius="xl"
+      variant={isOwner ? 'light' : 'default'}
+      tt="none"
+      fw={500}
+      fz="sm"
+      pl={4}
+      pr={onRemove ? 4 : 'md'}
+      leftSection={<Avatar name={member.username} color="initials" size={24} />}
+      rightSection={
+        onRemove && (
+          <CloseButton
+            size="sm"
+            radius="xl"
+            aria-label={`Remove ${member.username}`}
+            onClick={onRemove}
+          />
+        )
+      }
+    >
+      {member.username}
+    </Badge>
   )
 }
