@@ -1,6 +1,5 @@
 import { Schema, model } from 'mongoose'
 
-const STATUSES = ['todo', 'in_progress', 'in_review', 'done'] as const
 const PRIORITIES = ['low', 'medium', 'high', 'critical'] as const
 
 const taskSchema = new Schema(
@@ -15,11 +14,6 @@ const taskSchema = new Schema(
       default: '',
       trim: true,
     },
-    status: {
-      type: String,
-      enum: STATUSES,
-      default: 'todo',
-    },
     priority: {
       type: String,
       enum: PRIORITIES,
@@ -33,6 +27,16 @@ const taskSchema = new Schema(
     project: {
       type: Schema.Types.ObjectId,
       ref: 'Project',
+      required: true,
+    },
+    list: {
+      type: Schema.Types.ObjectId,
+      ref: 'TaskList',
+      required: true,
+      index: true,
+    },
+    rank: {
+      type: String,
       required: true,
     },
     epic: {
