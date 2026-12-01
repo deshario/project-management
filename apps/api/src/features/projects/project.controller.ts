@@ -89,19 +89,37 @@ export async function addMember(
   }
 }
 
+const removeMemberErrors = {
+  NOT_FOUND: { status: 404, message: 'Project not found' },
+  NOT_PROJECT_OWNER: {
+    status: 403,
+    message: 'Only the project owner can do this',
+  },
+  MEMBER_NOT_FOUND: {
+    status: 404,
+    message: "That user isn't a member of this project",
+  },
+  OWNER_CANNOT_BE_REMOVED: {
+    status: 400,
+    message: "The project owner can't be removed",
+  },
+} as const
+
 export async function removeMember(
   req: Request<{ id: string; userId: string }>,
   res: Response,
 ) {
-  const project = await projectService.removeMember(
+  const result = await projectService.removeMemberAs(
+    req.userId ?? '',
     req.params.id,
     req.params.userId,
   )
-  if (!project) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Project not found' } })
-    return
+  if (!result.ok) {
+    const { status, message } = removeMemberErrors[result.reason]
+    res.status(status).json({ error: { code: result.reason, message } })
+  } else if (result.leftProject) {
+    res.status(204).end()
+  } else {
+    res.json({ project: result.project })
   }
-  res.json({ project })
 }
