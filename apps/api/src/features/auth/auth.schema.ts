@@ -1,5 +1,12 @@
 import { z } from 'zod'
 
+const newPasswordSchema = z
+  .string('Password is required')
+  .min(8, 'Password must be at least 8 characters')
+  .max(72, 'Password must be at most 72 characters')
+  .regex(/[A-Za-z]/, 'Password must contain at least one letter')
+  .regex(/\d/, 'Password must contain at least one number')
+
 export const registerSchema = z.object({
   email: z
     .string('Email is required')
@@ -16,12 +23,7 @@ export const registerSchema = z.object({
       /^[a-z0-9][a-z0-9_.]*$/,
       'Username can only contain letters, numbers, _ and . and must start with a letter or number',
     ),
-  password: z
-    .string('Password is required')
-    .min(8, 'Password must be at least 8 characters')
-    .max(72, 'Password must be at most 72 characters')
-    .regex(/[A-Za-z]/, 'Password must contain at least one letter')
-    .regex(/\d/, 'Password must contain at least one number'),
+  password: newPasswordSchema,
 })
 
 export type RegisterInput = z.infer<typeof registerSchema>
@@ -39,3 +41,17 @@ export const loginSchema = z.object({
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string('Current password is required')
+      .min(1, 'Current password is required')
+      .max(72, 'Password must be at most 72 characters'),
+    newPassword: newPasswordSchema,
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    message: 'New password must be different from the current one',
+  })
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>

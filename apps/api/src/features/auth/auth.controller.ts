@@ -1,8 +1,12 @@
 import type { Request, Response } from 'express'
 import { mongo } from 'mongoose'
 import { AuthErrorCode } from './auth.errors.js'
-import type { LoginInput, RegisterInput } from './auth.schema.js'
-import { loginUser, registerUser } from './auth.service.js'
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from './auth.schema.js'
+import { changeUserPassword, loginUser, registerUser } from './auth.service.js'
 import { TOKEN_COOKIE_NAME, signToken, tokenCookieOptions } from './token.js'
 import { UserModel } from './user.model.js'
 
@@ -74,14 +78,39 @@ export function logout(_req: Request, res: Response) {
   res.status(204).end()
 }
 
+function rejectUnknownUser(res: Response) {
+  res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
+  res.status(401).json({
+    error: { code: AuthErrorCode.UNAUTHENTICATED, message: 'Please log in' },
+  })
+}
+
 export async function me(req: Request, res: Response) {
   const user = await UserModel.findById(req.userId)
   if (!user) {
-    res.clearCookie(TOKEN_COOKIE_NAME, tokenCookieOptions)
-    res.status(401).json({
-      error: { code: AuthErrorCode.UNAUTHENTICATED, message: 'Please log in' },
-    })
+    rejectUnknownUser(res)
     return
   }
   res.json({ user: toPublicUser(user) })
+}
+
+export async function changePassword(
+  req: Request<Record<string, string>, unknown, ChangePasswordInput>,
+  res: Response,
+) {
+  const result = await changeUserPassword(req.userId ?? '', req.body)
+  if (!result.ok) {
+    if (result.reason === 'USER_NOT_FOUND') {
+      rejectUnknownUser(res)
+      return
+    }
+    res.status(400).json({
+      error: {
+        code: AuthErrorCode.INVALID_CURRENT_PASSWORD,
+        message: 'Current password is incorrect',
+      },
+    })
+    return
+  }
+  res.json({ user: toPublicUser(result.user) })
 }

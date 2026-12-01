@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@mantine/core": "^9.8.1",
+    "@mantine/form": "^9.8.2",
     "@mantine/hooks": "^9.8.1",
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
