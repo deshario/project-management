@@ -1,0 +1,43 @@
+import { useCallback, useEffect, useState } from 'react'
+import { tasksApi } from './api/tasksApi'
+import type { Task } from './api/types'
+
+export type TasksState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; tasks: Task[] }
+
+export function useProjectTasks(projectId: string) {
+  const [state, setState] = useState<TasksState>({ status: 'loading' })
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' })
+    setReloadKey((key) => key + 1)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    tasksApi
+      .listByProject(projectId)
+      .then(({ tasks }) => {
+        if (!cancelled) {
+          setState({ status: 'ready', tasks })
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setState({
+            status: 'error',
+            message: err instanceof Error ? err.message : String(err),
+          })
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [projectId, reloadKey])
+
+  return { state, retry }
+}
