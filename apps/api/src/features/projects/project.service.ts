@@ -1,4 +1,5 @@
 import { UserModel } from '../auth/user.model.js'
+import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
 import { ProjectErrorCode } from './project.errors.js'
 import { ProjectModel } from './project.model.js'
 import type {
@@ -6,8 +7,18 @@ import type {
   UpdateProjectInput,
 } from './project.schema.js'
 
-export function createProject(input: CreateProjectInput, ownerId: string) {
-  return ProjectModel.create({ ...input, owner: ownerId, members: [ownerId] })
+export async function createProject(
+  input: CreateProjectInput,
+  ownerId: string,
+) {
+  const project = await ProjectModel.create({
+    ...input,
+    owner: ownerId,
+    members: [ownerId],
+  })
+  await createDefaultTaskLists(project.id)
+
+  return project
 }
 
 export function getProjectsByUser(userId: string) {

@@ -1,8 +1,21 @@
-import { generateKeyBetween } from 'fractional-indexing'
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 import { TaskModel } from '../tasks/task.model.js'
 import { TaskListErrorCode } from './taskList.errors.js'
 import { TaskListModel } from './taskList.model.js'
 import type { UpdateTaskListInput } from './taskList.schema.js'
+
+const DEFAULT_LIST_NAMES = ['To do', 'In progress', 'Done']
+
+export function createDefaultTaskLists(projectId: string) {
+  const ranks = generateNKeysBetween(null, null, DEFAULT_LIST_NAMES.length)
+  const lists = DEFAULT_LIST_NAMES.map((name, index) => ({
+    project: projectId,
+    name,
+    rank: ranks[index],
+  }))
+
+  return TaskListModel.insertMany(lists)
+}
 
 export function getTaskLists(projectId: string) {
   return TaskListModel.find({ project: projectId }).sort({ rank: 1 })
