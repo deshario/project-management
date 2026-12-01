@@ -1,4 +1,4 @@
-import { Button, Group, Paper, TextInput } from '@mantine/core'
+import { ActionIcon, Button, Group, Paper, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
@@ -17,15 +17,16 @@ export function AddListColumn({ onAdd }: { onAdd: (name: string) => void }) {
 
   if (!isAdding) {
     return (
-      <Button
+      <ActionIcon
         variant="default"
-        leftSection={<Plus size={16} />}
-        w={280}
+        size={48}
+        radius="md"
+        aria-label="Add list"
         style={{ flexShrink: 0 }}
         onClick={() => setIsAdding(true)}
       >
-        Add list
-      </Button>
+        <Plus size={20} />
+      </ActionIcon>
     )
   }
 

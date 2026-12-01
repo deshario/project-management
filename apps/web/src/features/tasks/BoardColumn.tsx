@@ -39,6 +39,7 @@ export function BoardColumn({
 }: BoardColumnProps) {
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const cardsRef = useRef<HTMLDivElement>(null)
+  const hasCards = tasks.length > 0 || dropIndex !== null
 
   function indexAt(clientY: number) {
     const cards = cardsRef.current?.querySelectorAll('[data-task-id]') ?? []
@@ -88,7 +89,7 @@ export function BoardColumn({
       data-list-id={list.id}
     >
       {header}
-      <Stack ref={cardsRef} gap="xs" mih={80}>
+      <Stack ref={cardsRef} gap="xs" mt={hasCards ? 'sm' : 0}>
         {tasks.map((task, index) => (
           <div key={task.id}>
             {dropIndex === index && <DropMarker />}

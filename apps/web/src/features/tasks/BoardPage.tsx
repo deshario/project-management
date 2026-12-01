@@ -17,6 +17,7 @@ import { tasksApi } from './api/tasksApi'
 import type { Task, TaskList } from './api/types'
 import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
+import { CreateTaskModal } from './CreateTaskModal'
 import { ListHeader } from './ListHeader'
 import { TaskDetailsDrawer } from './TaskDetailsDrawer'
 import { byRank, rankBetween } from './ranking'
@@ -55,6 +56,7 @@ function Board({
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [error, setError] = useState<BoardError | null>(null)
   const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
+  const [addToListId, setAddToListId] = useState<string | null>(null)
   const isOwner = ownerId === currentUserId
   const sortedLists = [...(lists ?? [])].sort(byRank)
 
@@ -222,6 +224,7 @@ function Board({
                   onRename={(name) => renameList(list, name)}
                   onMove={(direction) => moveList(list, direction)}
                   onDelete={() => setListToDelete(list)}
+                  onAddTask={() => setAddToListId(list.id)}
                 />
               }
             />
@@ -263,6 +266,18 @@ function Board({
         confirmLabel="Delete list"
         onConfirm={deleteList}
         onClose={() => setListToDelete(null)}
+      />
+
+      <CreateTaskModal
+        projectId={projectId}
+        listId={addToListId ?? undefined}
+        members={members}
+        opened={addToListId !== null}
+        onClose={() => setAddToListId(null)}
+        onCreated={() => {
+          setAddToListId(null)
+          reload()
+        }}
       />
     </Stack>
   )

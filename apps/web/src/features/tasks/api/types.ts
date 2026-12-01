@@ -30,6 +30,7 @@ export interface CreateTaskInput {
   priority: TaskPriority
   assignee?: string
   dueDate?: string
+  list?: string
 }
 
 export type TaskChanges = Partial<{

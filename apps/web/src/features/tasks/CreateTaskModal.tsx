@@ -14,6 +14,7 @@ import { TaskFormFields } from './TaskFormFields'
 
 interface CreateTaskModalProps {
   projectId: string
+  listId?: string
   members: UserRef[]
   opened: boolean
   onClose: () => void
@@ -22,6 +23,7 @@ interface CreateTaskModalProps {
 
 export function CreateTaskModal({
   projectId,
+  listId,
   members,
   opened,
   onClose,
@@ -52,6 +54,7 @@ export function CreateTaskModal({
     try {
       await tasksApi.create({
         project: projectId,
+        list: listId,
         title: values.title,
         description: values.description,
         priority: values.priority,

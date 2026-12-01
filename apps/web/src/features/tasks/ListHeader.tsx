@@ -1,5 +1,12 @@
-import { ActionIcon, Group, Menu, Text, TextInput } from '@mantine/core'
-import { ArrowLeft, ArrowRight, Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { ActionIcon, Badge, Group, Menu, Text, TextInput } from '@mantine/core'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Ellipsis,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import type { TaskList } from './api/types'
 
@@ -13,6 +20,7 @@ interface ListHeaderProps {
   onRename: (name: string) => void
   onMove: (direction: -1 | 1) => void
   onDelete: () => void
+  onAddTask: () => void
 }
 
 export function ListHeader({
@@ -25,6 +33,7 @@ export function ListHeader({
   onRename,
   onMove,
   onDelete,
+  onAddTask,
 }: ListHeaderProps) {
   const [isRenaming, setIsRenaming] = useState(false)
 
@@ -51,7 +60,6 @@ export function ListHeader({
     return (
       <TextInput
         size="xs"
-        mb="sm"
         maxLength={50}
         defaultValue={list.name}
         aria-label="List name"
@@ -63,14 +71,25 @@ export function ListHeader({
   }
 
   return (
-    <Group justify="space-between" mb="sm" wrap="nowrap" gap="xs">
-      <Text size="sm" fw={600} truncate>
-        {list.name}
-      </Text>
-      <Group gap={4} wrap="nowrap">
-        <Text size="xs" c="dimmed">
-          {taskCount}
+    <Group justify="space-between" wrap="nowrap" gap="xs">
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        <Text size="sm" fw={600} truncate>
+          {list.name}
         </Text>
+        <Badge size="sm" variant="light" color="gray" style={{ flexShrink: 0 }}>
+          {taskCount}
+        </Badge>
+      </Group>
+      <Group gap={4} wrap="nowrap">
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="sm"
+          aria-label={`Add task to ${list.name}`}
+          onClick={onAddTask}
+        >
+          <Plus size={16} />
+        </ActionIcon>
         {canManage && (
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
