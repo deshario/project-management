@@ -1,0 +1,34 @@
+import { request } from '@shared/api/request'
+import type { TasksApi, UserRef } from './types'
+
+export const tasksApi: TasksApi = {
+  listByProject: (projectId) => request(`/projects/${projectId}/tasks`),
+  create: (input) =>
+    request('/tasks', { method: 'POST', body: JSON.stringify(input) }),
+  update: (id, changes) =>
+    request(`/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
+  lists: (projectId) => request(`/projects/${projectId}/lists`),
+  projectTeam: async (projectId) => {
+    const { project } = await request<{
+      project: { owner: UserRef; members: UserRef[] }
+    }>(`/projects/${projectId}`)
+
+    return { ownerId: project.owner.id, members: project.members }
+  },
+  createList: (projectId, name) =>
+    request(`/projects/${projectId}/lists`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  updateList: (projectId, listId, changes) =>
+    request(`/projects/${projectId}/lists/${listId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  deleteList: (projectId, listId) =>
+    request(`/projects/${projectId}/lists/${listId}`, { method: 'DELETE' }),
+}

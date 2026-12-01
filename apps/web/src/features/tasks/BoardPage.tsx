@@ -1,0 +1,284 @@
+import {
+  Alert,
+  Button,
+  Center,
+  Group,
+  Loader,
+  ScrollArea,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { errorMessage } from '@shared/api/errorMessage'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
+import { tasksApi } from './api/tasksApi'
+import type { Task, TaskList } from './api/types'
+import { AddListColumn } from './AddListColumn'
+import { BoardColumn } from './BoardColumn'
+import { CreateTaskModal } from './CreateTaskModal'
+import { ListHeader } from './ListHeader'
+import { TaskDetailsDrawer } from './TaskDetailsDrawer'
+import { byRank, rankBetween } from './ranking'
+import { toggleCompleted } from './toggleCompleted'
+import { useProjectLists } from './useProjectLists'
+import { useProjectTasks } from './useProjectTasks'
+import { useProjectTeam } from './useProjectTeam'
+
+interface BoardError {
+  title: string
+  message: string
+}
+
+export function BoardPage({ currentUserId }: { currentUserId: string }) {
+  const { projectId = '' } = useParams()
+
+  return (
+    <Board
+      key={projectId}
+      projectId={projectId}
+      currentUserId={currentUserId}
+    />
+  )
+}
+
+function Board({
+  projectId,
+  currentUserId,
+}: {
+  projectId: string
+  currentUserId: string
+}) {
+  const { state, retry, reload, patchTask } = useProjectTasks(projectId)
+  const { lists, setLists } = useProjectLists(projectId)
+  const { ownerId, members } = useProjectTeam(projectId)
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const [error, setError] = useState<BoardError | null>(null)
+  const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
+  const [addToListId, setAddToListId] = useState<string | null>(null)
+  const isOwner = ownerId === currentUserId
+  const sortedLists = [...(lists ?? [])].sort(byRank)
+
+  const tasksIn = (listId: string) =>
+    state.status === 'ready'
+      ? state.tasks.filter((task) => task.list === listId).sort(byRank)
+      : []
+
+  async function run(title: string, action: () => Promise<void>) {
+    setError(null)
+    try {
+      await action()
+    } catch (err) {
+      setError({ title, message: errorMessage(err) })
+    }
+  }
+
+  function replaceList(updated: TaskList) {
+    setLists((current) =>
+      (current ?? []).map((list) => (list.id === updated.id ? updated : list)),
+    )
+  }
+
+  async function moveTask(taskId: string, listId: string, dropIndex: number) {
+    const task =
+      state.status === 'ready'
+        ? state.tasks.find(({ id }) => id === taskId)
+        : undefined
+
+    if (!task) {
+      return
+    }
+
+    const shownTasks = tasksIn(listId)
+    const currentIndex = shownTasks.findIndex(({ id }) => id === task.id)
+    const isSameList = currentIndex !== -1
+    const targetIndex =
+      isSameList && currentIndex < dropIndex ? dropIndex - 1 : dropIndex
+
+    if (isSameList && targetIndex === currentIndex) {
+      return
+    }
+
+    const otherTasks = shownTasks.filter(({ id }) => id !== task.id)
+    const rank = rankBetween(
+      otherTasks[targetIndex - 1],
+      otherTasks[targetIndex],
+    )
+
+    patchTask(task.id, { list: listId, rank })
+    await run("Couldn't move task", async () => {
+      try {
+        await tasksApi.update(task.id, { list: listId, rank })
+      } catch (err) {
+        patchTask(task.id, { list: task.list, rank: task.rank })
+        throw err
+      }
+    })
+  }
+
+  function completeTask(task: Task) {
+    return run("Couldn't update task", () => toggleCompleted(task, patchTask))
+  }
+
+  function addList(name: string) {
+    return run("Couldn't add list", async () => {
+      const { list } = await tasksApi.createList(projectId, name)
+      setLists((current) => [...(current ?? []), list])
+    })
+  }
+
+  function renameList(list: TaskList, name: string) {
+    return run("Couldn't rename list", async () => {
+      const { list: updated } = await tasksApi.updateList(projectId, list.id, {
+        name,
+      })
+      replaceList(updated)
+    })
+  }
+
+  function moveList(list: TaskList, direction: -1 | 1) {
+    const index = sortedLists.findIndex(({ id }) => id === list.id)
+    const rank =
+      direction === -1
+        ? rankBetween(sortedLists[index - 2], sortedLists[index - 1])
+        : rankBetween(sortedLists[index + 1], sortedLists[index + 2])
+
+    return run("Couldn't move list", async () => {
+      const { list: updated } = await tasksApi.updateList(projectId, list.id, {
+        rank,
+      })
+      replaceList(updated)
+    })
+  }
+
+  async function deleteList() {
+    if (!listToDelete) {
+      return
+    }
+
+    await tasksApi.deleteList(projectId, listToDelete.id)
+    setLists((current) =>
+      (current ?? []).filter(({ id }) => id !== listToDelete.id),
+    )
+    setListToDelete(null)
+    reload()
+  }
+
+  if (state.status === 'loading' || lists === null) {
+    return (
+      <Center py="xl">
+        <Loader aria-label="Loading board" />
+      </Center>
+    )
+  }
+
+  if (state.status === 'error') {
+    return (
+      <Alert color="red" title="Couldn't load tasks">
+        <Stack gap="xs" align="flex-start">
+          <Text size="sm">{state.message}</Text>
+          <Button size="xs" variant="light" color="red" onClick={retry}>
+            Try again
+          </Button>
+        </Stack>
+      </Alert>
+    )
+  }
+
+  const deleteCount = listToDelete ? tasksIn(listToDelete.id).length : 0
+  const openTask = state.tasks.find(({ id }) => id === openTaskId)
+
+  return (
+    <Stack>
+      <title>Board · Project Management</title>
+      <Title order={2}>Board</Title>
+      {error && (
+        <Alert
+          color="red"
+          title={error.title}
+          withCloseButton
+          onClose={() => setError(null)}
+        >
+          {error.message}
+        </Alert>
+      )}
+      <ScrollArea type="auto" offsetScrollbars>
+        <Group align="flex-start" wrap="nowrap" gap="md">
+          {sortedLists.map((list, index) => (
+            <BoardColumn
+              key={list.id}
+              list={list}
+              tasks={tasksIn(list.id)}
+              onDropTask={moveTask}
+              onToggleComplete={completeTask}
+              onOpenTask={(task) => setOpenTaskId(task.id)}
+              header={
+                <ListHeader
+                  list={list}
+                  taskCount={tasksIn(list.id).length}
+                  canManage={isOwner}
+                  canMoveLeft={index > 0}
+                  canMoveRight={index < sortedLists.length - 1}
+                  canDelete={sortedLists.length > 1}
+                  onRename={(name) => renameList(list, name)}
+                  onMove={(direction) => moveList(list, direction)}
+                  onDelete={() => setListToDelete(list)}
+                  onAddTask={() => setAddToListId(list.id)}
+                />
+              }
+            />
+          ))}
+          {isOwner && <AddListColumn onAdd={addList} />}
+        </Group>
+      </ScrollArea>
+
+      {openTask && (
+        <TaskDetailsDrawer
+          key={openTask.id}
+          task={openTask}
+          members={members}
+          onClose={() => setOpenTaskId(null)}
+          onSaved={(changes) => patchTask(openTask.id, changes)}
+          onDeleted={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
+          firstListId={sortedLists[0]?.id ?? null}
+          onMoved={() => {
+            setOpenTaskId(null)
+            reload()
+          }}
+        />
+      )}
+
+      <ConfirmModal
+        opened={listToDelete !== null}
+        title="Delete list"
+        message={
+          <>
+            Delete <b>{listToDelete?.name}</b>
+            {deleteCount > 0 &&
+              ` and its ${deleteCount} ${deleteCount === 1 ? 'task' : 'tasks'}`}
+            ? This can't be undone.
+          </>
+        }
+        confirmLabel="Delete list"
+        onConfirm={deleteList}
+        onClose={() => setListToDelete(null)}
+      />
+
+      <CreateTaskModal
+        projectId={projectId}
+        listId={addToListId ?? undefined}
+        members={members}
+        opened={addToListId !== null}
+        onClose={() => setAddToListId(null)}
+        onCreated={() => {
+          setAddToListId(null)
+          reload()
+        }}
+      />
+    </Stack>
+  )
+}

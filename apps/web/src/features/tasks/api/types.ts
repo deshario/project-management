@@ -1,0 +1,63 @@
+export type TaskPriority = 'low' | 'medium' | 'high' | 'critical'
+
+export interface UserRef {
+  id: string
+  username: string
+}
+
+export interface Task {
+  id: string
+  title: string
+  description: string
+  priority: TaskPriority
+  list: string | null
+  rank: string
+  completedAt: string | null
+  assignee: UserRef | null
+  dueDate: string | null
+}
+
+export interface TaskList {
+  id: string
+  name: string
+  rank: string
+}
+
+export interface CreateTaskInput {
+  project: string
+  title: string
+  description: string
+  priority: TaskPriority
+  assignee?: string
+  dueDate?: string
+  list?: string
+}
+
+export type TaskChanges = Partial<{
+  title: string
+  description: string
+  priority: TaskPriority
+  assignee: string | null
+  dueDate: string | null
+  list: string | null
+  rank: string
+  completed: boolean
+}>
+
+export interface TasksApi {
+  listByProject(projectId: string): Promise<{ tasks: Task[] }>
+  create(input: CreateTaskInput): Promise<{ task: unknown }>
+  update(id: string, changes: TaskChanges): Promise<{ task: Task }>
+  remove(id: string): Promise<void>
+  lists(projectId: string): Promise<{ lists: TaskList[] }>
+  projectTeam(
+    projectId: string,
+  ): Promise<{ ownerId: string; members: UserRef[] }>
+  createList(projectId: string, name: string): Promise<{ list: TaskList }>
+  updateList(
+    projectId: string,
+    listId: string,
+    changes: { name?: string; rank?: string },
+  ): Promise<{ list: TaskList }>
+  deleteList(projectId: string, listId: string): Promise<void>
+}
