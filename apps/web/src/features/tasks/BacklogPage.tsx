@@ -16,7 +16,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type DragEvent, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
@@ -94,6 +94,30 @@ function Backlog({
   function handleCreated() {
     createModal.close()
     reload()
+  }
+
+  async function moveToSprint(taskId: string, sprint: Sprint | null) {
+    const task =
+      state.status === 'ready'
+        ? state.tasks.find(({ id }) => id === taskId)
+        : undefined
+    const sprintId = sprint?.id ?? null
+
+    if (!task || task.sprint === sprintId) {
+      return
+    }
+
+    const list = sprint?.status === 'active' ? (task.list ?? firstListId) : null
+    setError(null)
+    try {
+      const { task: saved } = await tasksApi.update(taskId, {
+        sprint: sprintId,
+        list,
+      })
+      patchTask(taskId, saved)
+    } catch (err) {
+      setError({ title: "Couldn't move task", message: errorMessage(err) })
+    }
   }
 
   function replaceSprint(updated: Sprint) {
@@ -222,6 +246,7 @@ function Backlog({
         onRetry={retry}
         onToggleComplete={completeTask}
         onOpenTask={(task) => setOpenTaskId(task.id)}
+        onDropTask={moveToSprint}
       />
       {openTask && (
         <TaskDetailsDrawer
@@ -331,6 +356,7 @@ function BacklogContent({
   onRetry,
   onToggleComplete,
   onOpenTask,
+  onDropTask,
 }: {
   state: TasksState
   sprints: Sprint[] | null
@@ -339,6 +365,7 @@ function BacklogContent({
   onRetry: () => void
   onToggleComplete: (task: Task) => void
   onOpenTask: (task: Task) => void
+  onDropTask: (taskId: string, sprint: Sprint | null) => void
 }) {
   if (state.status === 'loading' || sprints === null) {
     return (
@@ -382,6 +409,7 @@ function BacklogContent({
           emptyText="No tasks in this sprint yet."
           onToggleComplete={onToggleComplete}
           onOpenTask={onOpenTask}
+          onDropTask={(taskId) => onDropTask(taskId, sprint)}
         />
       ))}
       <TaskSection
@@ -391,6 +419,7 @@ function BacklogContent({
         emptyText="The backlog is empty."
         onToggleComplete={onToggleComplete}
         onOpenTask={onOpenTask}
+        onDropTask={(taskId) => onDropTask(taskId, null)}
       />
     </Stack>
   )
@@ -426,6 +455,7 @@ function TaskSection({
   emptyText,
   onToggleComplete,
   onOpenTask,
+  onDropTask,
 }: {
   title: string
   details?: ReactNode
@@ -434,9 +464,44 @@ function TaskSection({
   emptyText: string
   onToggleComplete: (task: Task) => void
   onOpenTask: (task: Task) => void
+  onDropTask: (taskId: string) => void
 }) {
+  const [isDragOver, setIsDragOver] = useState(false)
+
+  function handleDragOver(event: DragEvent) {
+    event.preventDefault()
+    setIsDragOver(true)
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    const leftSection =
+      !(event.relatedTarget instanceof Node) ||
+      !event.currentTarget.contains(event.relatedTarget)
+
+    if (leftSection) {
+      setIsDragOver(false)
+    }
+  }
+
+  function handleDrop(event: DragEvent) {
+    event.preventDefault()
+    setIsDragOver(false)
+    onDropTask(event.dataTransfer.getData('text/plain'))
+  }
+
+  const borderColor = isDragOver
+    ? 'var(--mantine-primary-color-filled)'
+    : undefined
+
   return (
-    <Card withBorder padding={0}>
+    <Card
+      withBorder
+      padding={0}
+      style={{ borderColor }}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <Group justify="space-between" wrap="nowrap" px="md" py="sm">
         <Group gap="xs">
           <Text fw={600}>{title}</Text>
@@ -480,10 +545,17 @@ function TaskRow({
 }) {
   const priority = PRIORITY_LABELS[task.priority]
 
+  function handleDragStart(event: DragEvent) {
+    event.dataTransfer.setData('text/plain', task.id)
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
   return (
     <Table.Tr
+      draggable
+      onDragStart={handleDragStart}
       onClick={() => onOpen(task)}
-      style={{ cursor: 'pointer' }}
+      style={{ cursor: 'grab' }}
       data-task-id={task.id}
     >
       <Table.Td>

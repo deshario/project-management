@@ -57,6 +57,7 @@ export type TaskChanges = Partial<{
   assignee: string | null
   dueDate: string | null
   list: string | null
+  sprint: string | null
   rank: string
   completed: boolean
 }>
