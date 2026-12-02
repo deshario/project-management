@@ -13,6 +13,18 @@ export const tasksApi: TasksApi = {
   remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
   sprints: (projectId) => request(`/projects/${projectId}/sprints`),
+  createSprint: (projectId, input) =>
+    request(`/projects/${projectId}/sprints`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateSprint: (projectId, sprintId, changes) =>
+    request(`/projects/${projectId}/sprints/${sprintId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  deleteSprint: (projectId, sprintId) =>
+    request(`/projects/${projectId}/sprints/${sprintId}`, { method: 'DELETE' }),
   projectTeam: async (projectId) => {
     const { project } = await request<{
       project: { owner: UserRef; members: UserRef[] }

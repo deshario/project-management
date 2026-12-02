@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Alert,
   Avatar,
   Badge,
@@ -7,20 +8,24 @@ import {
   Center,
   Group,
   Loader,
+  Menu,
   Stack,
   Table,
   Text,
   Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { Plus } from 'lucide-react'
+import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { errorMessage } from '@shared/api/errorMessage'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
+import { tasksApi } from './api/tasksApi'
 import type { Sprint, Task } from './api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
 import { byRank } from './ranking'
+import { SprintFormModal } from './SprintFormModal'
 import { PRIORITY_LABELS } from './taskLabels'
 import { TaskDetailsDrawer } from './TaskDetailsDrawer'
 import { TaskTitle } from './TaskTitle'
@@ -35,21 +40,36 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 })
 
-export function BacklogPage() {
+export function BacklogPage({ currentUserId }: { currentUserId: string }) {
   const { projectId = '' } = useParams()
 
-  return <Backlog key={projectId} projectId={projectId} />
+  return (
+    <Backlog
+      key={projectId}
+      projectId={projectId}
+      currentUserId={currentUserId}
+    />
+  )
 }
 
-function Backlog({ projectId }: { projectId: string }) {
+function Backlog({
+  projectId,
+  currentUserId,
+}: {
+  projectId: string
+  currentUserId: string
+}) {
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
-  const { members } = useProjectTeam(projectId)
+  const { ownerId, members } = useProjectTeam(projectId)
   const { lists } = useProjectLists(projectId)
-  const { sprints } = useProjectSprints(projectId)
+  const { sprints, setSprints } = useProjectSprints(projectId)
+  const isOwner = ownerId === currentUserId
   const firstListId = [...(lists ?? [])].sort(byRank)[0]?.id ?? null
   const [createOpened, createModal] = useDisclosure(false)
   const [error, setError] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const [sprintForm, setSprintForm] = useState<{ sprint: Sprint | null }>()
+  const [sprintToDelete, setSprintToDelete] = useState<Sprint | null>(null)
   const openTask =
     state.status === 'ready'
       ? state.tasks.find(({ id }) => id === openTaskId)
@@ -66,6 +86,31 @@ function Backlog({ projectId }: { projectId: string }) {
 
   function handleCreated() {
     createModal.close()
+    reload()
+  }
+
+  function handleSprintSaved(saved: Sprint) {
+    const isNew = sprintForm?.sprint === null
+    setSprintForm(undefined)
+    setSprints((current) =>
+      isNew
+        ? [...(current ?? []), saved]
+        : (current ?? []).map((sprint) =>
+            sprint.id === saved.id ? saved : sprint,
+          ),
+    )
+  }
+
+  async function deleteSprint() {
+    if (!sprintToDelete) {
+      return
+    }
+
+    await tasksApi.deleteSprint(projectId, sprintToDelete.id)
+    setSprints((current) =>
+      (current ?? []).filter(({ id }) => id !== sprintToDelete.id),
+    )
+    setSprintToDelete(null)
     reload()
   }
 
@@ -91,6 +136,27 @@ function Backlog({ projectId }: { projectId: string }) {
       <BacklogContent
         state={state}
         sprints={sprints}
+        sprintActions={(sprint) =>
+          isOwner && (
+            <SprintMenu
+              sprint={sprint}
+              onEdit={() => setSprintForm({ sprint })}
+              onDelete={() => setSprintToDelete(sprint)}
+            />
+          )
+        }
+        backlogActions={
+          isOwner && (
+            <Button
+              size="xs"
+              variant="default"
+              leftSection={<Plus size={14} />}
+              onClick={() => setSprintForm({ sprint: null })}
+            >
+              Create sprint
+            </Button>
+          )
+        }
         onRetry={retry}
         onToggleComplete={completeTask}
         onOpenTask={(task) => setOpenTaskId(task.id)}
@@ -120,19 +186,81 @@ function Backlog({ projectId }: { projectId: string }) {
         onClose={createModal.close}
         onCreated={handleCreated}
       />
+      {sprintForm && (
+        <SprintFormModal
+          projectId={projectId}
+          sprint={sprintForm.sprint}
+          onClose={() => setSprintForm(undefined)}
+          onSaved={handleSprintSaved}
+        />
+      )}
+      <ConfirmModal
+        opened={sprintToDelete !== null}
+        title="Delete sprint"
+        message={
+          <>
+            Delete <b>{sprintToDelete?.name}</b>? Its tasks go back to the
+            backlog.
+          </>
+        }
+        confirmLabel="Delete sprint"
+        onConfirm={deleteSprint}
+        onClose={() => setSprintToDelete(null)}
+      />
     </Stack>
+  )
+}
+
+function SprintMenu({
+  sprint,
+  onEdit,
+  onDelete,
+}: {
+  sprint: Sprint
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={`${sprint.name} options`}
+        >
+          <Ellipsis size={16} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<Pencil size={14} />} onClick={onEdit}>
+          Edit sprint
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          leftSection={<Trash2 size={14} />}
+          disabled={sprint.status !== 'planning'}
+          onClick={onDelete}
+        >
+          Delete sprint
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
 function BacklogContent({
   state,
   sprints,
+  sprintActions,
+  backlogActions,
   onRetry,
   onToggleComplete,
   onOpenTask,
 }: {
   state: TasksState
   sprints: Sprint[] | null
+  sprintActions: (sprint: Sprint) => ReactNode
+  backlogActions: ReactNode
   onRetry: () => void
   onToggleComplete: (task: Task) => void
   onOpenTask: (task: Task) => void
@@ -174,6 +302,7 @@ function BacklogContent({
           key={sprint.id}
           title={sprint.name}
           details={<SprintDetails sprint={sprint} />}
+          actions={sprintActions(sprint)}
           tasks={state.tasks.filter((task) => task.sprint === sprint.id)}
           emptyText="No tasks in this sprint yet."
           onToggleComplete={onToggleComplete}
@@ -182,6 +311,7 @@ function BacklogContent({
       ))}
       <TaskSection
         title="Backlog"
+        actions={backlogActions}
         tasks={backlogTasks}
         emptyText="The backlog is empty."
         onToggleComplete={onToggleComplete}
@@ -216,6 +346,7 @@ function SprintDetails({ sprint }: { sprint: Sprint }) {
 function TaskSection({
   title,
   details,
+  actions,
   tasks,
   emptyText,
   onToggleComplete,
@@ -223,6 +354,7 @@ function TaskSection({
 }: {
   title: string
   details?: ReactNode
+  actions: ReactNode
   tasks: Task[]
   emptyText: string
   onToggleComplete: (task: Task) => void
@@ -230,12 +362,15 @@ function TaskSection({
 }) {
   return (
     <Card withBorder padding={0}>
-      <Group gap="xs" px="md" py="sm">
-        <Text fw={600}>{title}</Text>
-        {details}
-        <Badge size="sm" variant="light" color="gray">
-          {tasks.length}
-        </Badge>
+      <Group justify="space-between" wrap="nowrap" px="md" py="sm">
+        <Group gap="xs">
+          <Text fw={600}>{title}</Text>
+          {details}
+          <Badge size="sm" variant="light" color="gray">
+            {tasks.length}
+          </Badge>
+        </Group>
+        {actions}
       </Group>
       {tasks.length === 0 ? (
         <Text c="dimmed" size="sm" px="md" pb="md">

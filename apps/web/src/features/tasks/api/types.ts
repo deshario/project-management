@@ -34,6 +34,12 @@ export interface Sprint {
   endDate: string | null
 }
 
+export interface SprintInput {
+  name: string
+  startDate: string | null
+  endDate: string | null
+}
+
 export interface CreateTaskInput {
   project: string
   title: string
@@ -62,6 +68,16 @@ export interface TasksApi {
   remove(id: string): Promise<void>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
   sprints(projectId: string): Promise<{ sprints: Sprint[] }>
+  createSprint(
+    projectId: string,
+    input: SprintInput,
+  ): Promise<{ sprint: Sprint }>
+  updateSprint(
+    projectId: string,
+    sprintId: string,
+    changes: Partial<SprintInput>,
+  ): Promise<{ sprint: Sprint }>
+  deleteSprint(projectId: string, sprintId: string): Promise<void>
   projectTeam(
     projectId: string,
   ): Promise<{ ownerId: string; members: UserRef[] }>

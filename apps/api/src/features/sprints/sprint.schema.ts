@@ -6,19 +6,13 @@ const sprintFields = {
     .trim()
     .min(1, 'Sprint name is required')
     .max(100, 'Name must be at most 100 characters'),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: z.string().datetime().nullish(),
+  endDate: z.string().datetime().nullish(),
 }
 
 export const createSprintSchema = z.object(sprintFields)
 
-export const updateSprintSchema = z
-  .object({
-    ...sprintFields,
-    startDate: z.string().datetime().nullable(),
-    endDate: z.string().datetime().nullable(),
-  })
-  .partial()
+export const updateSprintSchema = z.object(sprintFields).partial()
 
 export type CreateSprintInput = z.infer<typeof createSprintSchema>
 export type UpdateSprintInput = z.infer<typeof updateSprintSchema>
