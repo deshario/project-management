@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import type { BodyRequest } from '../../types/http.js'
+import { CommentErrorCode, sendCommentError } from './comment.errors.js'
 import type {
   CreateCommentInput,
   UpdateCommentInput,
@@ -29,9 +30,7 @@ export async function update(
 ) {
   const comment = await commentService.updateComment(req.params.id, req.body)
   if (!comment) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Comment not found' } })
+    sendCommentError(res, CommentErrorCode.COMMENT_NOT_FOUND)
 
     return
   }
@@ -41,9 +40,7 @@ export async function update(
 export async function remove(req: Request<{ id: string }>, res: Response) {
   const comment = await commentService.deleteComment(req.params.id)
   if (!comment) {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'Comment not found' } })
+    sendCommentError(res, CommentErrorCode.COMMENT_NOT_FOUND)
 
     return
   }

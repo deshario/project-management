@@ -4,8 +4,13 @@ import type {
   UpdateCommentInput,
 } from './comment.schema.js'
 
-export function createComment(input: CreateCommentInput, authorId: string) {
-  return CommentModel.create({ ...input, author: authorId })
+export async function createComment(
+  input: CreateCommentInput,
+  authorId: string,
+) {
+  const comment = await CommentModel.create({ ...input, author: authorId })
+
+  return comment.populate('author', 'username email')
 }
 
 export function getCommentsByTask(taskId: string) {

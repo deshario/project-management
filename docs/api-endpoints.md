@@ -148,6 +148,10 @@ Base URL: `http://localhost:3000`
 - body: required, 1 to 2000 characters
 - task: required
 
+**Access:** only members of the task's project can list or add comments. Only the author can edit or delete a comment.
+
+**Error codes:** `TASK_NOT_FOUND`, `COMMENT_NOT_FOUND`, `NOT_AUTHOR` (403)
+
 ---
 
 ## Epics
