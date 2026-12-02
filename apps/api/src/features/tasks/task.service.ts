@@ -121,8 +121,12 @@ async function completionChanges(
 ) {
   const completedAt = completedAtFor(completed, isAlreadyCompleted)
 
-  if (!completedAt) {
-    return completedAt === null ? { completedAt } : {}
+  if (completedAt === undefined) {
+    return {}
+  }
+
+  if (completedAt === null) {
+    return { completedAt }
   }
 
   const rank = await rankAtEndOf(projectId, listId)
