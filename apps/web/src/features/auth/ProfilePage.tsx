@@ -10,7 +10,7 @@ import { Check, Copy } from 'lucide-react'
 import type { ReactNode } from 'react'
 import classes from './ProfilePage.module.css'
 import { SectionHeader } from './SectionHeader'
-import { useAuth } from './useAuth'
+import { useAuth } from '@shared/auth/useAuth'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
 const formatDate = (iso: string) => dateFormat.format(new Date(iso))

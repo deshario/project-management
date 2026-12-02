@@ -18,6 +18,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { CircleCheck } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { projectsApi } from './api/projectsApi'
 import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
@@ -25,29 +26,13 @@ import { MembersSection } from './MembersSection'
 import { useProject } from './useProject'
 import { validateProjectDescription, validateProjectName } from './validation'
 
-export function ProjectSettingsPage({
-  currentUserId,
-}: {
-  currentUserId: string
-}) {
+export function ProjectSettingsPage() {
   const { projectId = '' } = useParams()
 
-  return (
-    <ProjectSettings
-      key={projectId}
-      projectId={projectId}
-      currentUserId={currentUserId}
-    />
-  )
+  return <ProjectSettings key={projectId} projectId={projectId} />
 }
 
-function ProjectSettings({
-  projectId,
-  currentUserId,
-}: {
-  projectId: string
-  currentUserId: string
-}) {
+function ProjectSettings({ projectId }: { projectId: string }) {
   const state = useProject(projectId)
 
   if (state.status === 'loading') {
@@ -80,22 +65,15 @@ function ProjectSettings({
     )
   }
 
-  return (
-    <SettingsContent project={state.project} currentUserId={currentUserId} />
-  )
+  return <SettingsContent project={state.project} />
 }
 
-function SettingsContent({
-  project,
-  currentUserId,
-}: {
-  project: ProjectDetail
-  currentUserId: string
-}) {
+function SettingsContent({ project }: { project: ProjectDetail }) {
   const navigate = useNavigate()
+  const currentUser = useCurrentUser()
   const [name, setName] = useState(project.name)
   const [confirmOpened, confirmModal] = useDisclosure(false)
-  const isOwner = project.owner.id === currentUserId
+  const isOwner = project.owner.id === currentUser.id
 
   async function deleteProject() {
     await projectsApi.remove(project.id)
@@ -103,7 +81,7 @@ function SettingsContent({
   }
 
   async function leaveProject() {
-    await projectsApi.leave(project.id, currentUserId)
+    await projectsApi.leave(project.id, currentUser.id)
     navigate('/projects', { replace: true })
   }
 

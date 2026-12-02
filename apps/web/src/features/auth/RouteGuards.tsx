@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { FullPageLoader } from '@shared/components/FullPageLoader'
 import type { LoginLocationState } from './LoginPage'
-import { useAuth } from './useAuth'
+import { useAuth } from '@shared/auth/useAuth'
 
 export function RequireAuth() {
   const { status } = useAuth()

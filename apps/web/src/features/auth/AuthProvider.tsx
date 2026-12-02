@@ -6,8 +6,8 @@ import {
   type ReactNode,
 } from 'react'
 import { authApi } from './api/authApi'
-import type { ChangePasswordInput, LoginInput } from './api/types'
-import { AuthContext, type AuthState } from './AuthContext'
+import type { ChangePasswordInput, LoginInput } from '@shared/auth/types'
+import { AuthContext, type AuthState } from '@shared/auth/AuthContext'
 
 const GUEST: AuthState = { status: 'guest', user: null }
 

@@ -4,7 +4,7 @@ import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '@shared/api/ApiError'
 import { SectionHeader } from './SectionHeader'
-import { useAuth } from './useAuth'
+import { useAuth } from '@shared/auth/useAuth'
 import { validatePassword } from './validation'
 
 interface Values {

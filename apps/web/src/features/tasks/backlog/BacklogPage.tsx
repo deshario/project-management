@@ -3,6 +3,7 @@ import { useDisclosure, useWindowEvent } from '@mantine/hooks'
 import { Plus } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { useParams } from 'react-router'
+import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from '../api/tasksApi'
@@ -18,30 +19,19 @@ import { SprintFormModal } from './SprintFormModal'
 import { SprintMenu } from './SprintMenu'
 import { useProjectSprints } from './useProjectSprints'
 
-export function BacklogPage({ currentUserId }: { currentUserId: string }) {
+export function BacklogPage() {
   const { projectId = '' } = useParams()
 
-  return (
-    <Backlog
-      key={projectId}
-      projectId={projectId}
-      currentUserId={currentUserId}
-    />
-  )
+  return <Backlog key={projectId} projectId={projectId} />
 }
 
-function Backlog({
-  projectId,
-  currentUserId,
-}: {
-  projectId: string
-  currentUserId: string
-}) {
+function Backlog({ projectId }: { projectId: string }) {
+  const currentUser = useCurrentUser()
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { ownerId, members } = useProjectTeam(projectId)
   const { lists } = useProjectLists(projectId)
   const { sprints, setSprints } = useProjectSprints(projectId)
-  const isOwner = ownerId === currentUserId
+  const isOwner = ownerId === currentUser.id
   const firstListId = [...(lists ?? [])].sort(byRank)[0]?.id ?? null
   const [createOpened, createModal] = useDisclosure(false)
   const [error, setError] = useState<{
