@@ -1,6 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import { isObjectIdOrHexString } from 'mongoose'
 import { CommentModel } from '../comments/comment.model.js'
+import { SprintModel } from '../sprints/sprint.model.js'
 import { TaskListModel } from '../taskLists/taskList.model.js'
 import { TaskErrorCode } from './task.errors.js'
 import { TaskModel } from './task.model.js'
@@ -12,6 +13,22 @@ async function findListInProject(listId: string, projectId: string) {
   }
 
   return TaskListModel.findOne({ _id: listId, project: projectId })
+}
+
+async function checkSprint(sprintId: string, projectId: string) {
+  const sprint = isObjectIdOrHexString(sprintId)
+    ? await SprintModel.findOne({ _id: sprintId, project: projectId })
+    : null
+
+  if (!sprint) {
+    return { ok: false as const, reason: TaskErrorCode.SPRINT_NOT_FOUND }
+  }
+
+  if (sprint.status === 'completed') {
+    return { ok: false as const, reason: TaskErrorCode.SPRINT_COMPLETED }
+  }
+
+  return { ok: true as const }
 }
 
 async function rankAtEndOf(projectId: string, listId: string | null) {
@@ -34,6 +51,14 @@ export async function createTask(input: CreateTaskInput) {
     }
   }
 
+  if (input.sprint) {
+    const sprintCheck = await checkSprint(input.sprint, input.project)
+
+    if (!sprintCheck.ok) {
+      return sprintCheck
+    }
+  }
+
   const rank = await rankAtEndOf(input.project, listId)
   const task = await TaskModel.create({ ...input, list: listId, rank })
 
@@ -45,14 +70,12 @@ export function getTasksByProject(projectId: string) {
     .sort({ rank: 1 })
     .populate('assignee', 'username email')
     .populate('epic', 'name')
-    .populate('sprint', 'name')
 }
 
 export function getTaskById(taskId: string) {
   return TaskModel.findById(taskId)
     .populate('assignee', 'username email')
     .populate('epic', 'name')
-    .populate('sprint', 'name')
 }
 
 async function placeTask(
@@ -105,6 +128,14 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
 
   if (!placement.ok) {
     return placement
+  }
+
+  if (input.sprint && input.sprint !== String(task.sprint)) {
+    const sprintCheck = await checkSprint(input.sprint, String(task.project))
+
+    if (!sprintCheck.ok) {
+      return sprintCheck
+    }
   }
 
   const { completed, ...fields } = input

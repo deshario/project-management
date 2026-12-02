@@ -3,6 +3,8 @@ import type { Response } from 'express'
 export const TaskErrorCode = {
   TASK_NOT_FOUND: 'TASK_NOT_FOUND',
   LIST_NOT_FOUND: 'LIST_NOT_FOUND',
+  SPRINT_NOT_FOUND: 'SPRINT_NOT_FOUND',
+  SPRINT_COMPLETED: 'SPRINT_COMPLETED',
 } as const
 
 export type TaskErrorCode = (typeof TaskErrorCode)[keyof typeof TaskErrorCode]
@@ -12,6 +14,11 @@ const taskErrors: Record<TaskErrorCode, { status: number; message: string }> = {
   LIST_NOT_FOUND: {
     status: 404,
     message: 'List not found',
+  },
+  SPRINT_NOT_FOUND: { status: 404, message: 'Sprint not found' },
+  SPRINT_COMPLETED: {
+    status: 400,
+    message: "Tasks can't be added to a completed sprint",
   },
 }
 
