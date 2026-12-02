@@ -7,7 +7,6 @@ import {
   ScrollArea,
   Stack,
   Text,
-  Title,
 } from '@mantine/core'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -28,6 +27,8 @@ import { toggleCompleted } from '../utils/toggleCompleted'
 import { useProjectLists } from '../useProjectLists'
 import { useProjectTasks } from '../useProjectTasks'
 import { useProjectTeam } from '../useProjectTeam'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 interface BoardError {
   title: string
@@ -197,7 +198,7 @@ function Board({ projectId }: { projectId: string }) {
     <Stack>
       <title>Board · Project Management</title>
       <Group gap="sm" align="baseline">
-        <Title order={2}>Board</Title>
+        <PageTitle icon={pageIcons.board}>Board</PageTitle>
         {activeSprint && (
           <Text c="dimmed">
             {activeSprint.name}

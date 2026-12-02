@@ -7,7 +7,6 @@ import {
   Stack,
   Table,
   Text,
-  Title,
 } from '@mantine/core'
 import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -19,6 +18,8 @@ import type { Epic } from '../api/types'
 import { useProjectEpics } from '../useProjectEpics'
 import { useProjectTeam } from '../useProjectTeam'
 import { EpicFormModal } from './EpicFormModal'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 export function EpicsPage() {
   const { projectId = '' } = useParams()
@@ -57,7 +58,7 @@ function Epics({ projectId }: { projectId: string }) {
     <Stack>
       <title>Epics · Project Management</title>
       <Group justify="space-between">
-        <Title order={2}>Epics</Title>
+        <PageTitle icon={pageIcons.epics}>Epics</PageTitle>
         {isOwner && (
           <Button
             leftSection={<Plus size={16} />}

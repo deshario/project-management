@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useDisclosure, useWindowEvent } from '@mantine/hooks'
 import { Plus } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
@@ -18,6 +18,8 @@ import { BacklogContent } from './BacklogContent'
 import { SprintFormModal } from './SprintFormModal'
 import { SprintMenu } from './SprintMenu'
 import { useProjectSprints } from './useProjectSprints'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 export function BacklogPage() {
   const { projectId = '' } = useParams()
@@ -187,7 +189,7 @@ function Backlog({ projectId }: { projectId: string }) {
       <title>Backlog · Project Management</title>
       <Group justify="space-between">
         <Group gap="sm">
-          <Title order={2}>Backlog</Title>
+          <PageTitle icon={pageIcons.backlog}>Backlog</PageTitle>
           {selectedIds.length > 0 && (
             <Group gap={4}>
               <Text size="sm" c="dimmed">

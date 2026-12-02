@@ -8,7 +8,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Plus } from 'lucide-react'
@@ -17,6 +16,8 @@ import { Link } from 'react-router'
 import { projectsApi } from './api/projectsApi'
 import type { ProjectListItem } from './api/types'
 import { CreateProjectModal } from './CreateProjectModal'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 type State =
   | { status: 'loading' }
@@ -64,7 +65,7 @@ export function ProjectsPage() {
     <Stack>
       <title>Projects · Project Management</title>
       <Group justify="space-between">
-        <Title order={2}>Projects</Title>
+        <PageTitle icon={pageIcons.projects}>Projects</PageTitle>
         <Button leftSection={<Plus size={16} />} onClick={createModal.open}>
           New project
         </Button>
