@@ -32,3 +32,9 @@ sprintRouter.patch(
   controller.update,
 )
 sprintRouter.delete('/:sprintId', requireProjectOwner, controller.remove)
+sprintRouter.post('/:sprintId/start', requireProjectOwner, controller.start)
+sprintRouter.post(
+  '/:sprintId/complete',
+  requireProjectOwner,
+  controller.complete,
+)

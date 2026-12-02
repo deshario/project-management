@@ -62,3 +62,33 @@ export async function remove(req: Request<SprintParams>, res: Response) {
 
   res.status(204).end()
 }
+
+export async function start(req: Request<SprintParams>, res: Response) {
+  const result = await sprintService.startSprint(
+    req.params.id,
+    req.params.sprintId,
+  )
+
+  if (!result.ok) {
+    sendSprintError(res, result.reason)
+
+    return
+  }
+
+  res.json({ sprint: result.sprint })
+}
+
+export async function complete(req: Request<SprintParams>, res: Response) {
+  const result = await sprintService.completeSprint(
+    req.params.id,
+    req.params.sprintId,
+  )
+
+  if (!result.ok) {
+    sendSprintError(res, result.reason)
+
+    return
+  }
+
+  res.json({ sprint: result.sprint })
+}

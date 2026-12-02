@@ -4,6 +4,9 @@ export const SprintErrorCode = {
   SPRINT_NOT_FOUND: 'SPRINT_NOT_FOUND',
   SPRINT_STARTED: 'SPRINT_STARTED',
   INVALID_DATES: 'INVALID_DATES',
+  SPRINT_NOT_PLANNING: 'SPRINT_NOT_PLANNING',
+  ACTIVE_SPRINT_EXISTS: 'ACTIVE_SPRINT_EXISTS',
+  SPRINT_NOT_ACTIVE: 'SPRINT_NOT_ACTIVE',
 } as const
 
 export type SprintErrorCode =
@@ -21,6 +24,18 @@ const sprintErrors: Record<
   INVALID_DATES: {
     status: 400,
     message: "End date can't be before the start date",
+  },
+  SPRINT_NOT_PLANNING: {
+    status: 400,
+    message: 'This sprint has already started',
+  },
+  ACTIVE_SPRINT_EXISTS: {
+    status: 409,
+    message: 'Complete the active sprint before starting another one',
+  },
+  SPRINT_NOT_ACTIVE: {
+    status: 400,
+    message: 'Only the active sprint can be completed',
   },
 }
 
