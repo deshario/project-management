@@ -294,11 +294,6 @@ function Backlog({
             setOpenTaskId(null)
             reload()
           }}
-          firstListId={firstListId}
-          onMoved={() => {
-            setOpenTaskId(null)
-            reload()
-          }}
         />
       )}
       <CreateTaskModal

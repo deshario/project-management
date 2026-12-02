@@ -48,6 +48,7 @@ export interface CreateTaskInput {
   assignee?: string
   dueDate?: string
   list?: string
+  sprint?: string
 }
 
 export type TaskChanges = Partial<{

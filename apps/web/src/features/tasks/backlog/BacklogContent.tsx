@@ -63,7 +63,7 @@ export function BacklogContent({
     .filter(({ status }) => status === 'completed')
     .reverse()
   const backlogTasks = state.tasks
-    .filter((task) => task.sprint === null && task.list === null)
+    .filter((task) => task.sprint === null)
     .sort(doneLast)
 
   return (
