@@ -11,6 +11,7 @@ import {
 } from '@mantine/core'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from '../api/tasksApi'
@@ -33,25 +34,14 @@ interface BoardError {
   message: string
 }
 
-export function BoardPage({ currentUserId }: { currentUserId: string }) {
+export function BoardPage() {
   const { projectId = '' } = useParams()
 
-  return (
-    <Board
-      key={projectId}
-      projectId={projectId}
-      currentUserId={currentUserId}
-    />
-  )
+  return <Board key={projectId} projectId={projectId} />
 }
 
-function Board({
-  projectId,
-  currentUserId,
-}: {
-  projectId: string
-  currentUserId: string
-}) {
+function Board({ projectId }: { projectId: string }) {
+  const currentUser = useCurrentUser()
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { lists, setLists } = useProjectLists(projectId)
   const { ownerId, members } = useProjectTeam(projectId)
@@ -61,7 +51,7 @@ function Board({
   const [error, setError] = useState<BoardError | null>(null)
   const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
   const [addToListId, setAddToListId] = useState<string | null>(null)
-  const isOwner = ownerId === currentUserId
+  const isOwner = ownerId === currentUser.id
   const sortedLists = [...(lists ?? [])].sort(byRank)
 
   const tasksIn = (listId: string) =>

@@ -2,7 +2,7 @@ import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core'
 import { LogOut, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import classes from './UserMenu.module.css'
-import { useAuth } from './useAuth'
+import { useAuth } from '@shared/auth/useAuth'
 
 export function UserMenu() {
   const { user, logout } = useAuth()

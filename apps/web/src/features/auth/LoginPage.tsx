@@ -10,9 +10,9 @@ import { useForm } from '@mantine/form'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import type { LoginInput } from './api/types'
+import type { LoginInput } from '@shared/auth/types'
 import { AuthLayout } from './AuthLayout'
-import { useAuth } from './useAuth'
+import { useAuth } from '@shared/auth/useAuth'
 import { validateEmail } from './validation'
 
 export interface LoginLocationState {

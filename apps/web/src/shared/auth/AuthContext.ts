@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { ChangePasswordInput, LoginInput, User } from './api/types'
+import type { ChangePasswordInput, LoginInput, User } from './types'
 
 export type AuthState =
   | { status: 'loading'; user: null }
