@@ -10,6 +10,7 @@ import {
 } from '@mantine/core'
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { Task, TaskList } from '../api/types'
+import classes from './BoardColumn.module.css'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { PRIORITY_LABELS } from '../utils/taskLabels'
 import { EpicBadge } from '../EpicBadge'
@@ -137,7 +138,7 @@ function TaskCard({
       draggable
       onDragStart={handleDragStart}
       onClick={() => onOpen(task)}
-      style={{ cursor: 'grab' }}
+      className={classes.card}
       data-task-id={task.id}
     >
       <Group gap="xs" wrap="nowrap" align="flex-start" mb="xs">
