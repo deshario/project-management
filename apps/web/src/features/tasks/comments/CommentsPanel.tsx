@@ -1,5 +1,7 @@
 import { Alert, Center, Loader, Stack, Text } from '@mantine/core'
+import { CommentComposer } from './CommentComposer'
 import { CommentItem } from './CommentItem'
+import { commentsApi } from './commentsApi'
 import { useTaskComments } from './useTaskComments'
 
 interface CommentsPanelProps {
@@ -7,7 +9,7 @@ interface CommentsPanelProps {
 }
 
 export function CommentsPanel({ taskId }: CommentsPanelProps) {
-  const { comments, error } = useTaskComments(taskId)
+  const { comments, setComments, error } = useTaskComments(taskId)
 
   if (error) {
     return <Alert color="red">{error}</Alert>
@@ -21,19 +23,25 @@ export function CommentsPanel({ taskId }: CommentsPanelProps) {
     )
   }
 
-  if (comments.length === 0) {
-    return (
-      <Text c="dimmed" ta="center" py="xl">
-        No comments yet.
-      </Text>
-    )
+  async function addComment(body: string) {
+    const { comment } = await commentsApi.create(taskId, body)
+    setComments((current) => [...(current ?? []), comment])
   }
 
   return (
-    <Stack gap="md">
-      {comments.map((comment) => (
-        <CommentItem key={comment.id} comment={comment} />
-      ))}
+    <Stack gap="lg">
+      {comments.length === 0 ? (
+        <Text c="dimmed" ta="center" py="md">
+          No comments yet.
+        </Text>
+      ) : (
+        <Stack gap="md">
+          {comments.map((comment) => (
+            <CommentItem key={comment.id} comment={comment} />
+          ))}
+        </Stack>
+      )}
+      <CommentComposer onSubmit={addComment} />
     </Stack>
   )
 }
