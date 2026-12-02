@@ -1,4 +1,4 @@
-import type { Task, TaskPriority } from './api/types'
+import type { Task, TaskPriority } from '../api/types'
 
 // Client-side copy of the API's task rules (apps/api task.schema.ts),
 // so users get feedback before submitting.

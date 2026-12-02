@@ -10,7 +10,7 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useDebouncedCallback } from '@mantine/hooks'
-import { Kanban, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { CircleCheck, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
@@ -21,9 +21,10 @@ import {
   toDueDate,
   toTaskFormValues,
   type TaskFormValues,
-} from './taskForm'
+} from './utils/taskForm'
 import classes from './TaskDetailsDrawer.module.css'
 import { TaskFormFields } from './TaskFormFields'
+import { toggleCompleted } from './utils/toggleCompleted'
 
 interface TaskDetailsDrawerProps {
   task: Task
@@ -31,8 +32,6 @@ interface TaskDetailsDrawerProps {
   onClose: () => void
   onSaved: (changes: Partial<Task>) => void
   onDeleted: () => void
-  firstListId: string | null
-  onMoved: () => void
 }
 
 export function TaskDetailsDrawer({
@@ -41,10 +40,7 @@ export function TaskDetailsDrawer({
   onClose,
   onSaved,
   onDeleted,
-  firstListId,
-  onMoved,
 }: TaskDetailsDrawerProps) {
-  const [moving, setMoving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
@@ -75,19 +71,15 @@ export function TaskDetailsDrawer({
     { delay: 600, flushOnUnmount: true },
   )
 
-  const isOnBoard = task.list !== null
-  const moveTarget = isOnBoard ? null : firstListId
-  const moveLabel = isOnBoard ? 'Move to backlog' : 'Move to board'
+  const isDone = task.completedAt !== null
+  const doneLabel = isDone ? 'Mark as not done' : 'Mark as done'
 
-  async function moveTask() {
-    setMoving(true)
+  async function toggleDone() {
     setFormError(null)
     try {
-      await tasksApi.update(task.id, { list: moveTarget })
-      onMoved()
+      await toggleCompleted(task, (_taskId, changes) => onSaved(changes))
     } catch (err) {
       setFormError(errorMessage(err))
-      setMoving(false)
     }
   }
 
@@ -101,42 +93,52 @@ export function TaskDetailsDrawer({
     <>
       <Drawer.Root
         opened
-        onClose={() => !moving && !confirmingDelete && onClose()}
+        onClose={() => !confirmingDelete && onClose()}
         position="right"
         size="50%"
       >
         <Drawer.Overlay />
         <Drawer.Content>
           <Drawer.Header>
-            <TextInput
-              variant="unstyled"
-              aria-label="Task title"
-              miw={0}
-              classNames={{ input: classes.titleInput }}
-              rightSection={
-                <Pencil size={16} color="var(--mantine-color-dimmed)" />
-              }
-              rightSectionPointerEvents="none"
-              maxLength={200}
-              key={form.key('title')}
-              {...form.getInputProps('title')}
-            />
+            <Group gap={0} wrap="nowrap" miw={0}>
+              <Tooltip label={doneLabel}>
+                <ActionIcon
+                  variant="transparent"
+                  color="gray"
+                  size="lg"
+                  aria-label={doneLabel}
+                  aria-pressed={isDone}
+                  onClick={toggleDone}
+                >
+                  <CircleCheck
+                    size={18}
+                    color={
+                      isDone ? 'var(--mantine-color-teal-filled)' : undefined
+                    }
+                  />
+                </ActionIcon>
+              </Tooltip>
+              <TextInput
+                variant="unstyled"
+                aria-label="Task title"
+                placeholder="Task title"
+                miw={0}
+                classNames={{
+                  wrapper: classes.titleWrapper,
+                  input: classes.titleInput,
+                  section: classes.titleSection,
+                }}
+                rightSection={
+                  <Pencil size={16} color="var(--mantine-color-dimmed)" />
+                }
+                rightSectionWidth={30}
+                rightSectionPointerEvents="none"
+                maxLength={200}
+                key={form.key('title')}
+                {...form.getInputProps('title')}
+              />
+            </Group>
             <Group gap={4} wrap="nowrap" ml="sm">
-              {(isOnBoard || firstListId) && (
-                <Tooltip label={moveLabel}>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="lg"
-                    aria-label={moveLabel}
-                    onClick={moveTask}
-                    disabled={moving}
-                    data-autofocus
-                  >
-                    {isOnBoard ? <Undo2 size={18} /> : <Kanban size={18} />}
-                  </ActionIcon>
-                </Tooltip>
-              )}
               <Tooltip label="Delete task">
                 <ActionIcon
                   variant="subtle"
@@ -144,7 +146,6 @@ export function TaskDetailsDrawer({
                   size="lg"
                   aria-label="Delete task"
                   onClick={() => setConfirmingDelete(true)}
-                  disabled={moving}
                 >
                   <Trash2 size={18} />
                 </ActionIcon>

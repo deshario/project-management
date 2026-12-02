@@ -1,8 +1,8 @@
 import { Select, Stack, TextInput, Textarea } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
 import type { UserRef } from './api/types'
-import type { TaskFormValues } from './taskForm'
-import { PRIORITY_LABELS } from './taskLabels'
+import type { TaskFormValues } from './utils/taskForm'
+import { PRIORITY_LABELS } from './utils/taskLabels'
 
 const PRIORITY_OPTIONS = Object.entries(PRIORITY_LABELS).map(
   ([value, { label }]) => ({ value, label }),

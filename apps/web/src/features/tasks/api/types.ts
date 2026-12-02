@@ -11,6 +11,7 @@ export interface Task {
   description: string
   priority: TaskPriority
   list: string | null
+  sprint: string | null
   rank: string
   completedAt: string | null
   assignee: UserRef | null
@@ -23,6 +24,22 @@ export interface TaskList {
   rank: string
 }
 
+export type SprintStatus = 'planning' | 'active' | 'completed'
+
+export interface Sprint {
+  id: string
+  name: string
+  status: SprintStatus
+  startDate: string | null
+  endDate: string | null
+}
+
+export interface SprintInput {
+  name: string
+  startDate: string | null
+  endDate: string | null
+}
+
 export interface CreateTaskInput {
   project: string
   title: string
@@ -31,6 +48,7 @@ export interface CreateTaskInput {
   assignee?: string
   dueDate?: string
   list?: string
+  sprint?: string
 }
 
 export type TaskChanges = Partial<{
@@ -40,6 +58,7 @@ export type TaskChanges = Partial<{
   assignee: string | null
   dueDate: string | null
   list: string | null
+  sprint: string | null
   rank: string
   completed: boolean
 }>
@@ -50,6 +69,22 @@ export interface TasksApi {
   update(id: string, changes: TaskChanges): Promise<{ task: Task }>
   remove(id: string): Promise<void>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
+  sprints(projectId: string): Promise<{ sprints: Sprint[] }>
+  createSprint(
+    projectId: string,
+    input: SprintInput,
+  ): Promise<{ sprint: Sprint }>
+  updateSprint(
+    projectId: string,
+    sprintId: string,
+    changes: Partial<SprintInput>,
+  ): Promise<{ sprint: Sprint }>
+  deleteSprint(projectId: string, sprintId: string): Promise<void>
+  startSprint(projectId: string, sprintId: string): Promise<{ sprint: Sprint }>
+  completeSprint(
+    projectId: string,
+    sprintId: string,
+  ): Promise<{ sprint: Sprint }>
   projectTeam(
     projectId: string,
   ): Promise<{ ownerId: string; members: UserRef[] }>

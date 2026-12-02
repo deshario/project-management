@@ -9,16 +9,11 @@ import {
   Text,
 } from '@mantine/core'
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import type { Task, TaskList } from './api/types'
+import type { Task, TaskList } from '../api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
-import { PRIORITY_LABELS } from './taskLabels'
-import { TaskTitle } from './TaskTitle'
-
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
+import { PRIORITY_LABELS } from '../utils/taskLabels'
+import { TaskTitle } from '../TaskTitle'
+import { shortDateFormat } from '../utils/dateFormat'
 
 interface BoardColumnProps {
   list: TaskList
@@ -155,7 +150,7 @@ function TaskCard({
           </Badge>
           {task.dueDate && (
             <Text size="xs" c="dimmed">
-              {dateFormat.format(new Date(task.dueDate))}
+              {shortDateFormat.format(new Date(task.dueDate))}
             </Text>
           )}
         </Group>

@@ -9,12 +9,13 @@ import {
   taskFormValidation,
   toDueDate,
   type TaskFormValues,
-} from './taskForm'
+} from './utils/taskForm'
 import { TaskFormFields } from './TaskFormFields'
 
 interface CreateTaskModalProps {
   projectId: string
   listId?: string
+  sprintId?: string
   members: UserRef[]
   opened: boolean
   onClose: () => void
@@ -24,6 +25,7 @@ interface CreateTaskModalProps {
 export function CreateTaskModal({
   projectId,
   listId,
+  sprintId,
   members,
   opened,
   onClose,
@@ -55,6 +57,7 @@ export function CreateTaskModal({
       await tasksApi.create({
         project: projectId,
         list: listId,
+        sprint: sprintId,
         title: values.title,
         description: values.description,
         priority: values.priority,

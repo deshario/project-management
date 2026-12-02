@@ -10,21 +10,23 @@ import {
   Title,
 } from '@mantine/core'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
-import { tasksApi } from './api/tasksApi'
-import type { Task, TaskList } from './api/types'
+import { tasksApi } from '../api/tasksApi'
+import type { Task, TaskList } from '../api/types'
+import { useProjectSprints } from '../backlog/useProjectSprints'
 import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
-import { CreateTaskModal } from './CreateTaskModal'
+import { CreateTaskModal } from '../CreateTaskModal'
 import { ListHeader } from './ListHeader'
-import { TaskDetailsDrawer } from './TaskDetailsDrawer'
-import { byRank, rankBetween } from './ranking'
-import { toggleCompleted } from './toggleCompleted'
-import { useProjectLists } from './useProjectLists'
-import { useProjectTasks } from './useProjectTasks'
-import { useProjectTeam } from './useProjectTeam'
+import { TaskDetailsDrawer } from '../TaskDetailsDrawer'
+import { shortDateFormat } from '../utils/dateFormat'
+import { byRank, rankBetween } from '../utils/ranking'
+import { toggleCompleted } from '../utils/toggleCompleted'
+import { useProjectLists } from '../useProjectLists'
+import { useProjectTasks } from '../useProjectTasks'
+import { useProjectTeam } from '../useProjectTeam'
 
 interface BoardError {
   title: string
@@ -53,6 +55,8 @@ function Board({
   const { state, retry, reload, patchTask } = useProjectTasks(projectId)
   const { lists, setLists } = useProjectLists(projectId)
   const { ownerId, members } = useProjectTeam(projectId)
+  const { sprints } = useProjectSprints(projectId)
+  const activeSprint = sprints?.find(({ status }) => status === 'active')
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [error, setError] = useState<BoardError | null>(null)
   const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
@@ -62,7 +66,11 @@ function Board({
 
   const tasksIn = (listId: string) =>
     state.status === 'ready'
-      ? state.tasks.filter((task) => task.list === listId).sort(byRank)
+      ? state.tasks
+          .filter(
+            (task) => task.list === listId && task.sprint === activeSprint?.id,
+          )
+          .sort(byRank)
       : []
 
   async function run(title: string, action: () => Promise<void>) {
@@ -165,7 +173,7 @@ function Board({
     reload()
   }
 
-  if (state.status === 'loading' || lists === null) {
+  if (state.status === 'loading' || lists === null || sprints === null) {
     return (
       <Center py="xl">
         <Loader aria-label="Loading board" />
@@ -186,13 +194,27 @@ function Board({
     )
   }
 
-  const deleteCount = listToDelete ? tasksIn(listToDelete.id).length : 0
+  const deleteCount = state.tasks.filter(
+    (task) => task.list === listToDelete?.id,
+  ).length
+  const sprintDates = [activeSprint?.startDate, activeSprint?.endDate]
+    .filter((date): date is string => Boolean(date))
+    .map((date) => shortDateFormat.format(new Date(date)))
+    .join(' – ')
   const openTask = state.tasks.find(({ id }) => id === openTaskId)
 
   return (
     <Stack>
       <title>Board · Project Management</title>
-      <Title order={2}>Board</Title>
+      <Group gap="sm" align="baseline">
+        <Title order={2}>Board</Title>
+        {activeSprint && (
+          <Text c="dimmed">
+            {activeSprint.name}
+            {sprintDates && ` · ${sprintDates}`}
+          </Text>
+        )}
+      </Group>
       {error && (
         <Alert
           color="red"
@@ -203,35 +225,52 @@ function Board({
           {error.message}
         </Alert>
       )}
-      <ScrollArea type="auto" offsetScrollbars>
-        <Group align="flex-start" wrap="nowrap" gap="md">
-          {sortedLists.map((list, index) => (
-            <BoardColumn
-              key={list.id}
-              list={list}
-              tasks={tasksIn(list.id)}
-              onDropTask={moveTask}
-              onToggleComplete={completeTask}
-              onOpenTask={(task) => setOpenTaskId(task.id)}
-              header={
-                <ListHeader
-                  list={list}
-                  taskCount={tasksIn(list.id).length}
-                  canManage={isOwner}
-                  canMoveLeft={index > 0}
-                  canMoveRight={index < sortedLists.length - 1}
-                  canDelete={sortedLists.length > 1}
-                  onRename={(name) => renameList(list, name)}
-                  onMove={(direction) => moveList(list, direction)}
-                  onDelete={() => setListToDelete(list)}
-                  onAddTask={() => setAddToListId(list.id)}
-                />
-              }
-            />
-          ))}
-          {isOwner && <AddListColumn onAdd={addList} />}
-        </Group>
-      </ScrollArea>
+      {activeSprint ? (
+        <ScrollArea type="auto" offsetScrollbars>
+          <Group align="flex-start" wrap="nowrap" gap="md">
+            {sortedLists.map((list, index) => (
+              <BoardColumn
+                key={list.id}
+                list={list}
+                tasks={tasksIn(list.id)}
+                onDropTask={moveTask}
+                onToggleComplete={completeTask}
+                onOpenTask={(task) => setOpenTaskId(task.id)}
+                header={
+                  <ListHeader
+                    list={list}
+                    taskCount={tasksIn(list.id).length}
+                    canManage={isOwner}
+                    canMoveLeft={index > 0}
+                    canMoveRight={index < sortedLists.length - 1}
+                    canDelete={sortedLists.length > 1}
+                    onRename={(name) => renameList(list, name)}
+                    onMove={(direction) => moveList(list, direction)}
+                    onDelete={() => setListToDelete(list)}
+                    onAddTask={() => setAddToListId(list.id)}
+                  />
+                }
+              />
+            ))}
+            {isOwner && <AddListColumn onAdd={addList} />}
+          </Group>
+        </ScrollArea>
+      ) : (
+        <Stack align="center" gap="xs" py="xl">
+          <Text fw={500}>No active sprint</Text>
+          <Text size="sm" c="dimmed">
+            Start a sprint from the backlog to see its tasks here.
+          </Text>
+          <Button
+            component={Link}
+            to={`/projects/${projectId}/backlog`}
+            variant="default"
+            size="xs"
+          >
+            Go to backlog
+          </Button>
+        </Stack>
+      )}
 
       {openTask && (
         <TaskDetailsDrawer
@@ -241,11 +280,6 @@ function Board({
           onClose={() => setOpenTaskId(null)}
           onSaved={(changes) => patchTask(openTask.id, changes)}
           onDeleted={() => {
-            setOpenTaskId(null)
-            reload()
-          }}
-          firstListId={sortedLists[0]?.id ?? null}
-          onMoved={() => {
             setOpenTaskId(null)
             reload()
           }}
@@ -271,6 +305,7 @@ function Board({
       <CreateTaskModal
         projectId={projectId}
         listId={addToListId ?? undefined}
+        sprintId={activeSprint?.id}
         members={members}
         opened={addToListId !== null}
         onClose={() => setAddToListId(null)}

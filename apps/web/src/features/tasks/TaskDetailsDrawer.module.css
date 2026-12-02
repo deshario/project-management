@@ -1,18 +1,18 @@
 .titleInput {
   field-sizing: content;
-  min-width: 8ch;
   max-width: 100%;
   font-size: var(--mantine-font-size-xl);
   font-weight: 600;
-  padding-left: var(--mantine-spacing-xs);
-  border-radius: var(--mantine-radius-sm);
 }
 
-.titleInput:hover {
-  background-color: var(--mantine-color-default-hover);
+.titleSection {
+  visibility: hidden;
 }
 
-.titleInput:focus {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
+.titleWrapper:hover .titleSection {
+  visibility: visible;
+}
+
+.titleWrapper:focus-within .titleSection {
+  visibility: hidden;
 }
