@@ -113,6 +113,23 @@ function completedAtFor(
   return completed ? new Date() : null
 }
 
+async function completionChanges(
+  projectId: string,
+  listId: string | null,
+  isAlreadyCompleted: boolean,
+  completed: boolean | undefined,
+) {
+  const completedAt = completedAtFor(completed, isAlreadyCompleted)
+
+  if (!completedAt) {
+    return completedAt === null ? { completedAt } : {}
+  }
+
+  const rank = await rankAtEndOf(projectId, listId)
+
+  return { completedAt, rank }
+}
+
 export async function updateTask(taskId: string, input: UpdateTaskInput) {
   const task = await TaskModel.findById(taskId)
 
@@ -139,15 +156,18 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
   }
 
   const { completed, ...fields } = input
-  const completedAt = completedAtFor(completed, Boolean(task.completedAt))
-  const changes: Record<string, unknown> = { ...fields }
+  const changes: Record<string, unknown> = {
+    ...fields,
+    ...(await completionChanges(
+      String(task.project),
+      task.list ? String(task.list) : null,
+      Boolean(task.completedAt),
+      completed,
+    )),
+  }
 
   if (placement.rank) {
     changes.rank = placement.rank
-  }
-
-  if (completedAt !== undefined) {
-    changes.completedAt = completedAt
   }
 
   const updatedTask = await TaskModel.findByIdAndUpdate(taskId, changes, {

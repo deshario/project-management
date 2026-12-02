@@ -12,7 +12,7 @@ export async function toggleCompleted(
 
   try {
     const { task: saved } = await tasksApi.update(task.id, { completed })
-    patchTask(task.id, { completedAt: saved.completedAt })
+    patchTask(task.id, { completedAt: saved.completedAt, rank: saved.rank })
   } catch (err) {
     patchTask(task.id, { completedAt: task.completedAt })
     throw err
