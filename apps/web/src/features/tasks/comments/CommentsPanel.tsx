@@ -1,15 +1,25 @@
 import { Alert, Center, Loader, Stack, Text } from '@mantine/core'
-import { CommentComposer } from './CommentComposer'
+import { useState } from 'react'
+import { useCurrentUser } from '@shared/auth/useCurrentUser'
+import { ConfirmModal } from '@shared/components/ConfirmModal'
+import { CommentForm } from './CommentForm'
 import { CommentItem } from './CommentItem'
 import { commentsApi } from './commentsApi'
+import type { Comment } from './types'
 import { useTaskComments } from './useTaskComments'
 
 interface CommentsPanelProps {
   taskId: string
+  onConfirmingChange: (confirming: boolean) => void
 }
 
-export function CommentsPanel({ taskId }: CommentsPanelProps) {
+export function CommentsPanel({
+  taskId,
+  onConfirmingChange,
+}: CommentsPanelProps) {
+  const currentUser = useCurrentUser()
   const { comments, setComments, error } = useTaskComments(taskId)
+  const [deleting, setDeleting] = useState<Comment | null>(null)
 
   if (error) {
     return <Alert color="red">{error}</Alert>
@@ -28,6 +38,30 @@ export function CommentsPanel({ taskId }: CommentsPanelProps) {
     setComments((current) => [...(current ?? []), comment])
   }
 
+  async function editComment(id: string, body: string) {
+    const { comment } = await commentsApi.update(id, body)
+    setComments((current) =>
+      (current ?? []).map((c) => (c.id === id ? comment : c)),
+    )
+  }
+
+  function confirmDelete(comment: Comment | null) {
+    setDeleting(comment)
+    onConfirmingChange(comment !== null)
+  }
+
+  async function deleteComment() {
+    if (!deleting) {
+      return
+    }
+
+    await commentsApi.remove(deleting.id)
+    setComments((current) =>
+      (current ?? []).filter((c) => c.id !== deleting.id),
+    )
+    confirmDelete(null)
+  }
+
   return (
     <Stack gap="lg">
       {comments.length === 0 ? (
@@ -37,11 +71,26 @@ export function CommentsPanel({ taskId }: CommentsPanelProps) {
       ) : (
         <Stack gap="md">
           {comments.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} />
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              isOwn={comment.author.id === currentUser.id}
+              onEdit={(body) => editComment(comment.id, body)}
+              onDelete={() => confirmDelete(comment)}
+            />
           ))}
         </Stack>
       )}
-      <CommentComposer onSubmit={addComment} />
+      <CommentForm submitLabel="Comment" onSubmit={addComment} />
+
+      <ConfirmModal
+        opened={deleting !== null}
+        title="Delete comment"
+        message="Delete this comment? This can't be undone."
+        confirmLabel="Delete comment"
+        onConfirm={deleteComment}
+        onClose={() => confirmDelete(null)}
+      />
     </Stack>
   )
 }

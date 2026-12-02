@@ -8,4 +8,10 @@ export const commentsApi: CommentsApi = {
       method: 'POST',
       body: JSON.stringify({ task: taskId, body }),
     }),
+  update: (id, body) =>
+    request(`/comments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body }),
+    }),
+  remove: (id) => request(`/comments/${id}`, { method: 'DELETE' }),
 }

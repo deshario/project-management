@@ -12,4 +12,6 @@ export interface Comment {
 export interface CommentsApi {
   listByTask(taskId: string): Promise<{ comments: Comment[] }>
   create(taskId: string, body: string): Promise<{ comment: Comment }>
+  update(id: string, body: string): Promise<{ comment: Comment }>
+  remove(id: string): Promise<void>
 }

@@ -44,6 +44,7 @@ export function TaskDetailsDrawer({
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [tab, setTab] = useState('properties')
+  const [confirmingCommentDelete, setConfirmingCommentDelete] = useState(false)
 
   const form = useForm<TaskFormValues>({
     mode: 'uncontrolled',
@@ -94,7 +95,9 @@ export function TaskDetailsDrawer({
     <>
       <Drawer.Root
         opened
-        onClose={() => !confirmingDelete && onClose()}
+        onClose={() =>
+          !confirmingDelete && !confirmingCommentDelete && onClose()
+        }
         position="right"
         size="50%"
       >
@@ -171,7 +174,12 @@ export function TaskDetailsDrawer({
                 <TaskFormFields form={form} members={members} />
               </Tabs.Panel>
               <Tabs.Panel value="comments">
-                {tab === 'comments' && <CommentsPanel taskId={task.id} />}
+                {tab === 'comments' && (
+                  <CommentsPanel
+                    taskId={task.id}
+                    onConfirmingChange={setConfirmingCommentDelete}
+                  />
+                )}
               </Tabs.Panel>
             </Tabs>
           </Drawer.Body>

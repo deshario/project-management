@@ -3,17 +3,26 @@ import { getHotkeyHandler } from '@mantine/hooks'
 import { useState } from 'react'
 import { errorMessage } from '@shared/api/errorMessage'
 
-export const COMMENT_MAX_LENGTH = 2000
+const COMMENT_MAX_LENGTH = 2000
 
-interface CommentComposerProps {
+interface CommentFormProps {
+  initialBody?: string
+  submitLabel: string
   onSubmit: (body: string) => Promise<void>
+  onCancel?: () => void
 }
 
-export function CommentComposer({ onSubmit }: CommentComposerProps) {
-  const [body, setBody] = useState('')
+export function CommentForm({
+  initialBody = '',
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: CommentFormProps) {
+  const [body, setBody] = useState(initialBody)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const canSubmit = body.trim().length > 0 && !busy
+  const trimmed = body.trim()
+  const canSubmit = trimmed.length > 0 && trimmed !== initialBody && !busy
 
   async function submit() {
     if (!canSubmit) {
@@ -23,7 +32,7 @@ export function CommentComposer({ onSubmit }: CommentComposerProps) {
     setBusy(true)
     setError(null)
     try {
-      await onSubmit(body.trim())
+      await onSubmit(trimmed)
       setBody('')
     } catch (err) {
       setError(errorMessage(err))
@@ -36,19 +45,34 @@ export function CommentComposer({ onSubmit }: CommentComposerProps) {
     <Stack gap="xs">
       {error && <Alert color="red">{error}</Alert>}
       <Textarea
-        aria-label="Add a comment"
+        aria-label={onCancel ? 'Edit comment' : 'Add a comment'}
         placeholder="Write a comment…"
         autosize
+        autoFocus={Boolean(onCancel)}
+        data-mantine-stop-propagation={onCancel ? true : undefined}
         minRows={2}
         maxRows={8}
         maxLength={COMMENT_MAX_LENGTH}
         value={body}
         onChange={(event) => setBody(event.currentTarget.value)}
-        onKeyDown={getHotkeyHandler([['mod+Enter', submit]])}
+        onKeyDown={getHotkeyHandler([
+          ['mod+Enter', submit],
+          ['Escape', () => !busy && onCancel?.()],
+        ])}
       />
-      <Group justify="flex-end">
+      <Group justify="flex-end" gap="xs">
+        {onCancel && (
+          <Button
+            size="xs"
+            variant="default"
+            onClick={onCancel}
+            disabled={busy}
+          >
+            Cancel
+          </Button>
+        )}
         <Button size="xs" onClick={submit} disabled={!canSubmit} loading={busy}>
-          Comment
+          {submitLabel}
         </Button>
       </Group>
     </Stack>
