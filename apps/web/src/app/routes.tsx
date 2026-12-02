@@ -11,7 +11,6 @@ import { BacklogPage } from '@features/tasks/backlog/BacklogPage'
 import { BoardPage } from '@features/tasks/board/BoardPage'
 import { EpicsPage } from '@features/tasks/epics/EpicsPage'
 import { ProfilePage } from '@features/auth/ProfilePage'
-import { SettingsPage } from '@features/settings/SettingsPage'
 import { ErrorPage } from '@shared/components/ErrorPage'
 import { NotFoundPage } from '@shared/components/NotFoundPage'
 
@@ -45,7 +44,6 @@ export const router = createBrowserRouter([
                   { path: 'settings', Component: ProjectSettingsPage },
                 ],
               },
-              { path: 'settings', Component: SettingsPage },
               {
                 path: 'profile',
                 Component: AccountLayout,

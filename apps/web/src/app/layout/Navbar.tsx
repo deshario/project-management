@@ -24,10 +24,7 @@ interface NavGroup {
 
 const appNav: NavGroup[] = [
   {
-    links: [
-      { label: 'Projects', icon: pageIcons.projects, to: '/projects' },
-      { label: 'Settings', icon: pageIcons.settings, to: '/settings' },
-    ],
+    links: [{ label: 'Projects', icon: pageIcons.projects, to: '/projects' }],
   },
 ]
 

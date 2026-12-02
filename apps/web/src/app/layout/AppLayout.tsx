@@ -1,6 +1,7 @@
 import { AppShell } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { Outlet } from 'react-router'
+import classes from './AppLayout.module.css'
 import { Header } from './Header'
 import { Navbar } from './Navbar'
 
@@ -33,7 +34,7 @@ export function AppLayout() {
         />
       </AppShell.Navbar>
 
-      <AppShell.Main>
+      <AppShell.Main className={classes.main}>
         <Outlet />
       </AppShell.Main>
     </AppShell>

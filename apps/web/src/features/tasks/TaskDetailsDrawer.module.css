@@ -20,6 +20,7 @@
 .content {
   display: flex;
   flex-direction: column;
+  min-width: min(100%, 480px);
 }
 
 .body {
