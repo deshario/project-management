@@ -1,29 +1,21 @@
 import { ActionIcon, Avatar, Group, Stack, Text, Tooltip } from '@mantine/core'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { formatRelativeTime } from '../utils/dateFormat'
+import { useCurrentUser } from '@shared/auth/useCurrentUser'
+import { dateTimeFormat, formatRelativeTime } from '../utils/dateFormat'
 import { CommentForm } from './CommentForm'
 import type { Comment } from './types'
 
-const fullDateFormat = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
 interface CommentItemProps {
   comment: Comment
-  isOwn: boolean
   onEdit: (body: string) => Promise<void>
   onDelete: () => void
 }
 
-export function CommentItem({
-  comment,
-  isOwn,
-  onEdit,
-  onDelete,
-}: CommentItemProps) {
+export function CommentItem({ comment, onEdit, onDelete }: CommentItemProps) {
+  const currentUser = useCurrentUser()
   const [editing, setEditing] = useState(false)
+  const isOwn = comment.author.id === currentUser.id
   const createdAt = new Date(comment.createdAt)
   const edited = comment.updatedAt !== comment.createdAt
 
@@ -40,7 +32,7 @@ export function CommentItem({
           <Text size="sm" fw={600}>
             {comment.author.username}
           </Text>
-          <Tooltip label={fullDateFormat.format(createdAt)}>
+          <Tooltip label={dateTimeFormat.format(createdAt)}>
             <Text size="xs" c="dimmed">
               {formatRelativeTime(createdAt)}
             </Text>

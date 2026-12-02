@@ -1,6 +1,5 @@
 import { Alert, Center, Loader, Stack, Text } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
-import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { CommentForm } from './CommentForm'
 import { CommentItem } from './CommentItem'
@@ -18,7 +17,6 @@ export function CommentsPanel({
   taskId,
   onConfirmingChange,
 }: CommentsPanelProps) {
-  const currentUser = useCurrentUser()
   const { comments, setComments, error } = useTaskComments(taskId)
   const [deleting, setDeleting] = useState<Comment | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
@@ -86,7 +84,6 @@ export function CommentsPanel({
               <CommentItem
                 key={comment.id}
                 comment={comment}
-                isOwn={comment.author.id === currentUser.id}
                 onEdit={(body) => editComment(comment.id, body)}
                 onDelete={() => confirmDelete(comment)}
               />

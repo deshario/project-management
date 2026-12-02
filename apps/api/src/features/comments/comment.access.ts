@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express'
+import type { Request, RequestHandler } from 'express'
 import { isObjectIdOrHexString } from 'mongoose'
 import { getMemberRole } from '../projects/project.service.js'
 import { TaskModel } from '../tasks/task.model.js'
@@ -16,30 +16,22 @@ async function isMemberOfTaskProject(taskId: string, userId: string) {
   return role !== null
 }
 
-export const requireMemberOfBodyTask: RequestHandler<
-  unknown,
-  unknown,
-  { task: string }
-> = async (req, res, next) => {
-  if (!(await isMemberOfTaskProject(req.body.task, req.userId ?? ''))) {
-    sendCommentError(res, CommentErrorCode.TASK_NOT_FOUND)
+type TaskRequest = Request<{ taskId?: string }, unknown, { task?: string }>
 
-    return
+export function requireTaskMember(
+  getTaskId: (req: TaskRequest) => string | undefined,
+): RequestHandler<{ taskId?: string }, unknown, { task?: string }> {
+  return async (req, res, next) => {
+    const taskId = getTaskId(req) ?? ''
+
+    if (!(await isMemberOfTaskProject(taskId, req.userId ?? ''))) {
+      sendCommentError(res, CommentErrorCode.TASK_NOT_FOUND)
+
+      return
+    }
+
+    next()
   }
-
-  next()
-}
-
-export const requireMemberOfParamTask: RequestHandler<{
-  taskId: string
-}> = async (req, res, next) => {
-  if (!(await isMemberOfTaskProject(req.params.taskId, req.userId ?? ''))) {
-    sendCommentError(res, CommentErrorCode.TASK_NOT_FOUND)
-
-    return
-  }
-
-  next()
 }
 
 export const requireCommentAuthor: RequestHandler<{ id: string }> = async (

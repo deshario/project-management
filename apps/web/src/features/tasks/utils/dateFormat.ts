@@ -9,6 +9,11 @@ export const mediumDateFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 })
 
+export const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
 const relativeTimeFormat = new Intl.RelativeTimeFormat(undefined, {
   numeric: 'auto',
 })
@@ -22,8 +27,8 @@ const relativeUnits: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ]
 
-export function formatRelativeTime(date: Date, now = new Date()) {
-  const seconds = Math.round((date.getTime() - now.getTime()) / 1000)
+export function formatRelativeTime(date: Date) {
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000)
 
   for (const [unit, unitSeconds] of relativeUnits) {
     if (Math.abs(seconds) >= unitSeconds) {

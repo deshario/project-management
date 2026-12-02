@@ -1,11 +1,7 @@
 import { Router } from 'express'
 import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
 import { validateBody } from '../../middleware/validateBody.js'
-import {
-  requireCommentAuthor,
-  requireMemberOfBodyTask,
-  requireMemberOfParamTask,
-} from './comment.access.js'
+import { requireCommentAuthor, requireTaskMember } from './comment.access.js'
 import * as controller from './comment.controller.js'
 import { CommentErrorCode, sendCommentError } from './comment.errors.js'
 import { createCommentSchema, updateCommentSchema } from './comment.schema.js'
@@ -28,12 +24,12 @@ commentRouter.param(
 commentRouter.post(
   '/',
   validateBody(createCommentSchema),
-  requireMemberOfBodyTask,
+  requireTaskMember((req) => req.body.task),
   controller.create,
 )
 commentRouter.get(
   '/task/:taskId',
-  requireMemberOfParamTask,
+  requireTaskMember((req) => req.params.taskId),
   controller.listByTask,
 )
 commentRouter.patch(
