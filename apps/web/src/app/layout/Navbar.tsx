@@ -18,8 +18,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
   FolderKanban,
-  Kanban,
   Layers,
+  LayoutDashboard,
   ListTodo,
   Settings,
   type LucideIcon,
@@ -42,7 +42,11 @@ const appNav: NavGroup[] = [
 const projectNav: NavGroup[] = [
   {
     links: [
-      { label: 'Board', icon: Kanban, to: '/projects/:projectId/board' },
+      {
+        label: 'Board',
+        icon: LayoutDashboard,
+        to: '/projects/:projectId/board',
+      },
       { label: 'Backlog', icon: ListTodo, to: '/projects/:projectId/backlog' },
       { label: 'Epics', icon: Layers, to: '/projects/:projectId/epics' },
     ],
