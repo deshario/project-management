@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { tasksApi } from './api/tasksApi'
-import type { Sprint } from './api/types'
+import { tasksApi } from '../api/tasksApi'
+import type { Sprint } from '../api/types'
 
 export function useProjectSprints(projectId: string) {
   const [sprints, setSprints] = useState<Sprint[] | null>(null)

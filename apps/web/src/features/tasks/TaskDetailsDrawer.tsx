@@ -21,10 +21,10 @@ import {
   toDueDate,
   toTaskFormValues,
   type TaskFormValues,
-} from './taskForm'
+} from './utils/taskForm'
 import classes from './TaskDetailsDrawer.module.css'
 import { TaskFormFields } from './TaskFormFields'
-import { toggleCompleted } from './toggleCompleted'
+import { toggleCompleted } from './utils/toggleCompleted'
 
 interface TaskDetailsDrawerProps {
   task: Task

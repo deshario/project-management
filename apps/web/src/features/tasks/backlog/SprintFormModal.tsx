@@ -10,9 +10,9 @@ import {
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { errorMessage } from '@shared/api/errorMessage'
-import { tasksApi } from './api/tasksApi'
-import type { Sprint } from './api/types'
-import { toDueDate } from './taskForm'
+import { tasksApi } from '../api/tasksApi'
+import type { Sprint } from '../api/types'
+import { toDueDate } from '../utils/taskForm'
 
 interface SprintFormValues {
   name: string

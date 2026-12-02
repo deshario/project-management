@@ -1,4 +1,4 @@
-import type { TaskPriority } from './api/types'
+import type { TaskPriority } from '../api/types'
 
 export const PRIORITY_LABELS: Record<
   TaskPriority,

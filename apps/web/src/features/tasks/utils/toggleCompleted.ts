@@ -1,5 +1,5 @@
-import { tasksApi } from './api/tasksApi'
-import type { Task } from './api/types'
+import { tasksApi } from '../api/tasksApi'
+import type { Task } from '../api/types'
 
 export async function toggleCompleted(
   task: Task,

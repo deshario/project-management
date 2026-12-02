@@ -1,5 +1,5 @@
 import { Checkbox } from '@mantine/core'
-import type { Task } from './api/types'
+import type { Task } from '../api/types'
 
 export function CompleteCheckbox({
   task,
