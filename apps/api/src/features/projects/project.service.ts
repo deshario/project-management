@@ -1,5 +1,6 @@
 import { isObjectIdOrHexString } from 'mongoose'
 import { UserModel } from '../auth/user.model.js'
+import { SprintModel } from '../sprints/sprint.model.js'
 import { TaskListModel } from '../taskLists/taskList.model.js'
 import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
 import { deleteTasks } from '../tasks/task.service.js'
@@ -67,6 +68,7 @@ export async function deleteProject(projectId: string) {
   if (project) {
     await deleteTasks({ project: projectId })
     await TaskListModel.deleteMany({ project: projectId })
+    await SprintModel.deleteMany({ project: projectId })
   }
 
   return project
