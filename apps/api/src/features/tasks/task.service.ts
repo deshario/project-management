@@ -1,6 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import { isObjectIdOrHexString } from 'mongoose'
 import { CommentModel } from '../comments/comment.model.js'
+import { EpicModel } from '../epics/epic.model.js'
 import { SprintModel } from '../sprints/sprint.model.js'
 import { TaskListModel } from '../taskLists/taskList.model.js'
 import { TaskErrorCode } from './task.errors.js'
@@ -31,6 +32,23 @@ async function checkSprint(sprintId: string, projectId: string) {
   return { ok: true as const }
 }
 
+async function checkLinks(
+  projectId: string,
+  epicId: string | null | undefined,
+  sprintId: string | null | undefined,
+) {
+  const epicOk =
+    !epicId ||
+    (isObjectIdOrHexString(epicId) &&
+      (await EpicModel.exists({ _id: epicId, project: projectId })))
+
+  if (!epicOk) {
+    return { ok: false as const, reason: TaskErrorCode.EPIC_NOT_FOUND }
+  }
+
+  return sprintId ? checkSprint(sprintId, projectId) : { ok: true as const }
+}
+
 async function rankAtEndOf(projectId: string, listId: string | null) {
   const lastTask = await TaskModel.findOne({ project: projectId, list: listId })
     .sort({ rank: -1 })
@@ -51,12 +69,10 @@ export async function createTask(input: CreateTaskInput) {
     }
   }
 
-  if (input.sprint) {
-    const sprintCheck = await checkSprint(input.sprint, input.project)
+  const linkCheck = await checkLinks(input.project, input.epic, input.sprint)
 
-    if (!sprintCheck.ok) {
-      return sprintCheck
-    }
+  if (!linkCheck.ok) {
+    return linkCheck
   }
 
   const rank = await rankAtEndOf(input.project, listId)
@@ -151,12 +167,14 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
     return placement
   }
 
-  if (input.sprint && input.sprint !== String(task.sprint)) {
-    const sprintCheck = await checkSprint(input.sprint, String(task.project))
+  const linkCheck = await checkLinks(
+    String(task.project),
+    input.epic,
+    input.sprint === String(task.sprint) ? null : input.sprint,
+  )
 
-    if (!sprintCheck.ok) {
-      return sprintCheck
-    }
+  if (!linkCheck.ok) {
+    return linkCheck
   }
 
   const { completed, ...fields } = input
@@ -176,7 +194,9 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
 
   const updatedTask = await TaskModel.findByIdAndUpdate(taskId, changes, {
     new: true,
-  }).populate('assignee', 'username email')
+  })
+    .populate('assignee', 'username email')
+    .populate('epic', 'name')
 
   return { ok: true as const, task: updatedTask }
 }

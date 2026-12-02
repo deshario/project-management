@@ -15,8 +15,20 @@ export interface Task {
   rank: string
   completedAt: string | null
   assignee: UserRef | null
+  epic: Epic | null
   dueDate: string | null
 }
+
+export interface Epic {
+  id: string
+  name: string
+}
+
+export interface ProjectEpic extends Epic {
+  description: string
+}
+
+export type EpicInput = Pick<ProjectEpic, 'name' | 'description'>
 
 export interface TaskList {
   id: string
@@ -46,6 +58,7 @@ export interface CreateTaskInput {
   description: string
   priority: TaskPriority
   assignee?: string
+  epic?: string
   dueDate?: string
   list?: string
   sprint?: string
@@ -56,6 +69,7 @@ export type TaskChanges = Partial<{
   description: string
   priority: TaskPriority
   assignee: string | null
+  epic: string | null
   dueDate: string | null
   list: string | null
   sprint: string | null
@@ -70,6 +84,17 @@ export interface TasksApi {
   remove(id: string): Promise<void>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
   sprints(projectId: string): Promise<{ sprints: Sprint[] }>
+  epics(projectId: string): Promise<{ epics: ProjectEpic[] }>
+  createEpic(
+    projectId: string,
+    input: EpicInput,
+  ): Promise<{ epic: ProjectEpic }>
+  updateEpic(
+    projectId: string,
+    epicId: string,
+    input: EpicInput,
+  ): Promise<{ epic: ProjectEpic }>
+  deleteEpic(projectId: string, epicId: string): Promise<void>
   createSprint(
     projectId: string,
     input: SprintInput,

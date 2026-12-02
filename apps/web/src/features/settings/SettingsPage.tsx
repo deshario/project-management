@@ -1,5 +1,6 @@
-import { Title } from '@mantine/core'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 export function SettingsPage() {
-  return <Title order={2}>Settings</Title>
+  return <PageTitle icon={pageIcons.settings}>Settings</PageTitle>
 }

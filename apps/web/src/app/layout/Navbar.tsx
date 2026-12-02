@@ -14,15 +14,8 @@ import {
   useLocation,
   useMatch,
 } from 'react-router'
-import {
-  ChevronsLeft,
-  ChevronsRight,
-  FolderKanban,
-  Kanban,
-  ListTodo,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, type LucideIcon } from 'lucide-react'
+import { pageIcons } from '@shared/pageIcons'
 
 interface NavGroup {
   label?: string
@@ -32,8 +25,8 @@ interface NavGroup {
 const appNav: NavGroup[] = [
   {
     links: [
-      { label: 'Projects', icon: FolderKanban, to: '/projects' },
-      { label: 'Settings', icon: Settings, to: '/settings' },
+      { label: 'Projects', icon: pageIcons.projects, to: '/projects' },
+      { label: 'Settings', icon: pageIcons.settings, to: '/settings' },
     ],
   },
 ]
@@ -41,8 +34,21 @@ const appNav: NavGroup[] = [
 const projectNav: NavGroup[] = [
   {
     links: [
-      { label: 'Board', icon: Kanban, to: '/projects/:projectId/board' },
-      { label: 'Backlog', icon: ListTodo, to: '/projects/:projectId/backlog' },
+      {
+        label: 'Board',
+        icon: pageIcons.board,
+        to: '/projects/:projectId/board',
+      },
+      {
+        label: 'Backlog',
+        icon: pageIcons.backlog,
+        to: '/projects/:projectId/backlog',
+      },
+      {
+        label: 'Epics',
+        icon: pageIcons.epics,
+        to: '/projects/:projectId/epics',
+      },
     ],
   },
   {
@@ -50,7 +56,7 @@ const projectNav: NavGroup[] = [
     links: [
       {
         label: 'Settings',
-        icon: Settings,
+        icon: pageIcons.settings,
         to: '/projects/:projectId/settings',
       },
     ],

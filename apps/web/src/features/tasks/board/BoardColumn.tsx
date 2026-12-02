@@ -10,8 +10,10 @@ import {
 } from '@mantine/core'
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { Task, TaskList } from '../api/types'
+import classes from './BoardColumn.module.css'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { PRIORITY_LABELS } from '../utils/taskLabels'
+import { EpicBadge } from '../EpicBadge'
 import { TaskTitle } from '../TaskTitle'
 import { shortDateFormat } from '../utils/dateFormat'
 
@@ -136,7 +138,7 @@ function TaskCard({
       draggable
       onDragStart={handleDragStart}
       onClick={() => onOpen(task)}
-      style={{ cursor: 'grab' }}
+      className={classes.card}
       data-task-id={task.id}
     >
       <Group gap="xs" wrap="nowrap" align="flex-start" mb="xs">
@@ -148,6 +150,7 @@ function TaskCard({
           <Badge variant="dot" color={priority.color} tt="none" size="sm">
             {priority.label}
           </Badge>
+          {task.epic && <EpicBadge epic={task.epic} />}
           {task.dueDate && (
             <Text size="xs" c="dimmed">
               {shortDateFormat.format(new Date(task.dueDate))}

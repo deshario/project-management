@@ -2,6 +2,7 @@ import { Avatar, Badge, Checkbox, Group, Table, Text } from '@mantine/core'
 import type { DragEvent, MouseEvent } from 'react'
 import type { Task } from '../api/types'
 import { PRIORITY_LABELS } from '../utils/taskLabels'
+import { EpicBadge } from '../EpicBadge'
 import { TaskTitle } from '../TaskTitle'
 import { mediumDateFormat } from '../utils/dateFormat'
 
@@ -50,6 +51,7 @@ export function BacklogTaskRow({
             />
           )}
           <TaskTitle task={task} lineClamp={1} />
+          {task.epic && <EpicBadge epic={task.epic} />}
         </Group>
       </Table.Td>
       <Table.Td w={120}>

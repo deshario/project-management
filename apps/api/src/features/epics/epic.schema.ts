@@ -10,7 +10,6 @@ const epicFields = {
     .string()
     .trim()
     .max(500, 'Description must be at most 500 characters'),
-  project: z.string('Project ID is required'),
 }
 
 export const createEpicSchema = z.object({

@@ -1,6 +1,8 @@
-import { Card, Grid, NavLink, Stack, Title } from '@mantine/core'
+import { Card, Grid, NavLink, Stack } from '@mantine/core'
 import { KeyRound, UserRound, type LucideIcon } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 const sections: { label: string; icon: LucideIcon; to: string }[] = [
   { label: 'Profile', icon: UserRound, to: '/profile' },
@@ -12,7 +14,7 @@ export function AccountLayout() {
 
   return (
     <Stack gap="lg">
-      <Title order={2}>Account settings</Title>
+      <PageTitle icon={pageIcons.account}>Account settings</PageTitle>
 
       <Grid gap="lg" align="flex-start">
         <Grid.Col span={{ base: 12, md: 3 }}>

@@ -9,6 +9,7 @@ import { ProjectSettingsPage } from '@features/projects/ProjectSettingsPage'
 import { ProjectsPage } from '@features/projects/ProjectsPage'
 import { BacklogPage } from '@features/tasks/backlog/BacklogPage'
 import { BoardPage } from '@features/tasks/board/BoardPage'
+import { EpicsPage } from '@features/tasks/epics/EpicsPage'
 import { ProfilePage } from '@features/auth/ProfilePage'
 import { SettingsPage } from '@features/settings/SettingsPage'
 import { ErrorPage } from '@shared/components/ErrorPage'
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'board', Component: BoardPage },
                   { path: 'backlog', Component: BacklogPage },
+                  { path: 'epics', Component: EpicsPage },
                   { path: 'settings', Component: ProjectSettingsPage },
                 ],
               },

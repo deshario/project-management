@@ -62,6 +62,7 @@ export function CreateTaskModal({
         description: values.description,
         priority: values.priority,
         assignee: values.assignee ?? undefined,
+        epic: values.epic ?? undefined,
         dueDate: toDueDate(values.dueDate) ?? undefined,
       })
       form.reset()

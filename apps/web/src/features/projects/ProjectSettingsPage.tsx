@@ -25,6 +25,8 @@ import type { CreateProjectInput, ProjectDetail, UserRef } from './api/types'
 import { MembersSection } from './MembersSection'
 import { useProject } from './useProject'
 import { validateProjectDescription, validateProjectName } from './validation'
+import { PageTitle } from '@shared/components/PageTitle'
+import { pageIcons } from '@shared/pageIcons'
 
 export function ProjectSettingsPage() {
   const { projectId = '' } = useParams()
@@ -114,7 +116,7 @@ function SettingsContent({ project }: { project: ProjectDetail }) {
     <Stack gap="lg">
       <title>{`Settings · ${name} · Project Management`}</title>
       <Stack gap={6}>
-        <Title order={2}>Project settings</Title>
+        <PageTitle icon={pageIcons.settings}>Project settings</PageTitle>
         <OwnedBy owner={project.owner} />
       </Stack>
 
