@@ -12,6 +12,7 @@ export const tasksApi: TasksApi = {
     }),
   remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
+  sprints: (projectId) => request(`/projects/${projectId}/sprints`),
   projectTeam: async (projectId) => {
     const { project } = await request<{
       project: { owner: UserRef; members: UserRef[] }

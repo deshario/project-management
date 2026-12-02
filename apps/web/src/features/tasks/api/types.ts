@@ -11,6 +11,7 @@ export interface Task {
   description: string
   priority: TaskPriority
   list: string | null
+  sprint: string | null
   rank: string
   completedAt: string | null
   assignee: UserRef | null
@@ -21,6 +22,16 @@ export interface TaskList {
   id: string
   name: string
   rank: string
+}
+
+export type SprintStatus = 'planning' | 'active' | 'completed'
+
+export interface Sprint {
+  id: string
+  name: string
+  status: SprintStatus
+  startDate: string | null
+  endDate: string | null
 }
 
 export interface CreateTaskInput {
@@ -50,6 +61,7 @@ export interface TasksApi {
   update(id: string, changes: TaskChanges): Promise<{ task: Task }>
   remove(id: string): Promise<void>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
+  sprints(projectId: string): Promise<{ sprints: Sprint[] }>
   projectTeam(
     projectId: string,
   ): Promise<{ ownerId: string; members: UserRef[] }>
