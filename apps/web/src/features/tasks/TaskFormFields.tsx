@@ -1,6 +1,8 @@
 import { Select, Stack, TextInput, Textarea } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
+import { useParams } from 'react-router'
 import type { UserRef } from './api/types'
+import { useProjectEpics } from './useProjectEpics'
 import type { TaskFormValues } from './utils/taskForm'
 import { PRIORITY_LABELS } from './utils/taskLabels'
 
@@ -14,6 +16,8 @@ interface TaskFormFieldsProps {
 }
 
 export function TaskFormFields({ form, members }: TaskFormFieldsProps) {
+  const { projectId = '' } = useParams()
+  const { epics } = useProjectEpics(projectId)
   const memberOptions = members.map((member) => ({
     value: member.id,
     label: member.username,
@@ -43,6 +47,14 @@ export function TaskFormFields({ form, members }: TaskFormFieldsProps) {
         clearable
         key={form.key('assignee')}
         {...form.getInputProps('assignee')}
+      />
+      <Select
+        label="Epic"
+        placeholder="No epic"
+        data={epics.map(({ id, name }) => ({ value: id, label: name }))}
+        clearable
+        key={form.key('epic')}
+        {...form.getInputProps('epic')}
       />
       <TextInput
         label="Due date"

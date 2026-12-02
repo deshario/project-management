@@ -12,6 +12,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { Task, TaskList } from '../api/types'
 import { CompleteCheckbox } from './CompleteCheckbox'
 import { PRIORITY_LABELS } from '../utils/taskLabels'
+import { EpicBadge } from '../EpicBadge'
 import { TaskTitle } from '../TaskTitle'
 import { shortDateFormat } from '../utils/dateFormat'
 
@@ -148,6 +149,7 @@ function TaskCard({
           <Badge variant="dot" color={priority.color} tt="none" size="sm">
             {priority.label}
           </Badge>
+          {task.epic && <EpicBadge epic={task.epic} />}
           {task.dueDate && (
             <Text size="xs" c="dimmed">
               {shortDateFormat.format(new Date(task.dueDate))}

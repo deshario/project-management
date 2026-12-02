@@ -13,6 +13,7 @@ export const tasksApi: TasksApi = {
   remove: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
   lists: (projectId) => request(`/projects/${projectId}/lists`),
   sprints: (projectId) => request(`/projects/${projectId}/sprints`),
+  epics: (projectId) => request(`/projects/${projectId}/epics`),
   createSprint: (projectId, input) =>
     request(`/projects/${projectId}/sprints`, {
       method: 'POST',

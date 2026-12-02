@@ -195,7 +195,9 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
 
   const updatedTask = await TaskModel.findByIdAndUpdate(taskId, changes, {
     new: true,
-  }).populate('assignee', 'username email')
+  })
+    .populate('assignee', 'username email')
+    .populate('epic', 'name')
 
   return { ok: true as const, task: updatedTask }
 }

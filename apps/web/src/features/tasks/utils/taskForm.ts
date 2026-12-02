@@ -30,6 +30,7 @@ export interface TaskFormValues {
   description: string
   priority: TaskPriority
   assignee: string | null
+  epic: string | null
   dueDate: string
 }
 
@@ -38,6 +39,7 @@ export const EMPTY_TASK_FORM: TaskFormValues = {
   description: '',
   priority: 'medium',
   assignee: null,
+  epic: null,
   dueDate: '',
 }
 
@@ -52,6 +54,7 @@ export function toTaskFormValues(task: Task): TaskFormValues {
     description: task.description,
     priority: task.priority,
     assignee: task.assignee?.id ?? null,
+    epic: task.epic?.id ?? null,
     dueDate: task.dueDate ? task.dueDate.slice(0, 10) : '',
   }
 }
