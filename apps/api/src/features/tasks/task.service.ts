@@ -37,13 +37,12 @@ async function checkLinks(
   epicId: string | null | undefined,
   sprintId: string | null | undefined,
 ) {
-  if (
-    epicId &&
-    !(
-      isObjectIdOrHexString(epicId) &&
-      (await EpicModel.exists({ _id: epicId, project: projectId }))
-    )
-  ) {
+  const epicOk =
+    !epicId ||
+    (isObjectIdOrHexString(epicId) &&
+      (await EpicModel.exists({ _id: epicId, project: projectId })))
+
+  if (!epicOk) {
     return { ok: false as const, reason: TaskErrorCode.EPIC_NOT_FOUND }
   }
 
