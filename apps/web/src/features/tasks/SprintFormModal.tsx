@@ -1,4 +1,12 @@
-import { Alert, Button, Group, Modal, Stack, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { errorMessage } from '@shared/api/errorMessage'
@@ -34,9 +42,26 @@ function validateEndDate(value: string, values: SprintFormValues) {
   return null
 }
 
+function addDays(date: string, days: number) {
+  const result = new Date(date)
+  result.setUTCDate(result.getUTCDate() + days)
+
+  return result.toISOString().slice(0, 10)
+}
+
+function initialValues(sprint: Sprint | null, isStarting: boolean) {
+  const today = new Date().toISOString().slice(0, 10)
+  const startDate = sprint?.startDate?.slice(0, 10) ?? (isStarting ? today : '')
+  const endDate =
+    sprint?.endDate?.slice(0, 10) ?? (isStarting ? addDays(startDate, 14) : '')
+
+  return { name: sprint?.name ?? '', startDate, endDate }
+}
+
 interface SprintFormModalProps {
   projectId: string
   sprint: Sprint | null
+  startTaskCount?: number
   onClose: () => void
   onSaved: (sprint: Sprint) => void
 }
@@ -44,19 +69,17 @@ interface SprintFormModalProps {
 export function SprintFormModal({
   projectId,
   sprint,
+  startTaskCount,
   onClose,
   onSaved,
 }: SprintFormModalProps) {
+  const isStarting = startTaskCount !== undefined
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm<SprintFormValues>({
     mode: 'uncontrolled',
-    initialValues: {
-      name: sprint?.name ?? '',
-      startDate: sprint?.startDate?.slice(0, 10) ?? '',
-      endDate: sprint?.endDate?.slice(0, 10) ?? '',
-    },
+    initialValues: initialValues(sprint, isStarting),
     validate: { name: validateSprintName, endDate: validateEndDate },
   })
 
@@ -72,21 +95,35 @@ export function SprintFormModal({
       const { sprint: saved } = sprint
         ? await tasksApi.updateSprint(projectId, sprint.id, input)
         : await tasksApi.createSprint(projectId, input)
-      onSaved(saved)
+      const { sprint: result } = isStarting
+        ? await tasksApi.startSprint(projectId, saved.id)
+        : { sprint: saved }
+      onSaved(result)
     } catch (err) {
       setFormError(errorMessage(err))
       setSubmitting(false)
     }
   }
 
-  const title = sprint ? 'Edit sprint' : 'New sprint'
-  const submitLabel = sprint ? 'Save changes' : 'Create sprint'
+  const editTitle = sprint ? 'Edit sprint' : 'New sprint'
+  const editLabel = sprint ? 'Save changes' : 'Create sprint'
+  const title = isStarting ? 'Start sprint' : editTitle
+  const submitLabel = isStarting ? 'Start sprint' : editLabel
+  const taskWord = startTaskCount === 1 ? 'task' : 'tasks'
 
   return (
     <Modal opened onClose={() => !submitting && onClose()} title={title}>
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack>
           {formError && <Alert color="red">{formError}</Alert>}
+          {isStarting && (
+            <Text size="sm">
+              <b>
+                {startTaskCount} {taskWord}
+              </b>{' '}
+              will be added to the board.
+            </Text>
+          )}
           <TextInput
             label="Name"
             withAsterisk

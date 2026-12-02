@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Center,
+  Checkbox,
   Group,
   Loader,
   Menu,
@@ -14,26 +15,33 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useWindowEvent } from '@mantine/hooks'
 import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState, type DragEvent, type ReactNode } from 'react'
+import {
+  useState,
+  type DragEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { useParams } from 'react-router'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from './api/tasksApi'
 import type { Sprint, Task } from './api/types'
-import { CompleteCheckbox } from './CompleteCheckbox'
 import { CreateTaskModal } from './CreateTaskModal'
 import { byRank } from './ranking'
 import { SprintFormModal } from './SprintFormModal'
 import { PRIORITY_LABELS } from './taskLabels'
 import { TaskDetailsDrawer } from './TaskDetailsDrawer'
 import { TaskTitle } from './TaskTitle'
-import { toggleCompleted } from './toggleCompleted'
 import { useProjectLists } from './useProjectLists'
 import { useProjectTeam } from './useProjectTeam'
 import { useProjectSprints } from './useProjectSprints'
 import { useProjectTasks, type TasksState } from './useProjectTasks'
+
+function doneLast(a: Task, b: Task) {
+  return Number(a.completedAt !== null) - Number(b.completedAt !== null)
+}
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -71,9 +79,18 @@ function Backlog({
     message: string
   } | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
-  const [sprintForm, setSprintForm] = useState<{ sprint: Sprint | null }>()
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [anchorId, setAnchorId] = useState<string | null>(null)
+  const [sprintForm, setSprintForm] = useState<{
+    sprint: Sprint | null
+    startTaskCount?: number
+  }>()
   const [sprintToDelete, setSprintToDelete] = useState<Sprint | null>(null)
   const [sprintToComplete, setSprintToComplete] = useState<Sprint | null>(null)
+  const tasksIn = (sprint: Sprint) =>
+    state.status === 'ready'
+      ? state.tasks.filter((task) => task.sprint === sprint.id)
+      : []
   const hasActiveSprint = (sprints ?? []).some(
     ({ status }) => status === 'active',
   )
@@ -82,41 +99,75 @@ function Backlog({
       ? state.tasks.find(({ id }) => id === openTaskId)
       : undefined
 
-  async function completeTask(task: Task) {
-    setError(null)
-    try {
-      await toggleCompleted(task, patchTask)
-    } catch (err) {
-      setError({ title: "Couldn't update task", message: errorMessage(err) })
-    }
-  }
-
   function handleCreated() {
     createModal.close()
     reload()
   }
 
-  async function moveToSprint(taskId: string, sprint: Sprint | null) {
-    const task =
-      state.status === 'ready'
-        ? state.tasks.find(({ id }) => id === taskId)
-        : undefined
-    const sprintId = sprint?.id ?? null
+  useWindowEvent('keydown', (event) => {
+    if (event.key === 'Escape') {
+      setSelectedIds([])
+    }
+  })
 
-    if (!task || task.sprint === sprintId) {
+  function selectTask(task: Task, event: MouseEvent, sectionTasks: Task[]) {
+    const anchorIndex = sectionTasks.findIndex(({ id }) => id === anchorId)
+
+    if (event.shiftKey && anchorIndex !== -1) {
+      const taskIndex = sectionTasks.indexOf(task)
+      const range = sectionTasks
+        .slice(
+          Math.min(anchorIndex, taskIndex),
+          Math.max(anchorIndex, taskIndex) + 1,
+        )
+        .map(({ id }) => id)
+      setSelectedIds((current) => [...new Set([...current, ...range])])
+
       return
     }
 
-    const list = sprint?.status === 'active' ? (task.list ?? firstListId) : null
+    setSelectedIds((current) =>
+      current.includes(task.id)
+        ? current.filter((id) => id !== task.id)
+        : [...current, task.id],
+    )
+    setAnchorId(task.id)
+  }
+
+  function handleRowClick(task: Task, event: MouseEvent, sectionTasks: Task[]) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) {
+      selectTask(task, event, sectionTasks)
+
+      return
+    }
+
+    setSelectedIds([])
+    setOpenTaskId(task.id)
+  }
+
+  async function moveToSprint(draggedId: string, sprint: Sprint | null) {
+    const taskIds = selectedIds.includes(draggedId) ? selectedIds : [draggedId]
+    const sprintId = sprint?.id ?? null
+    const tasks = state.status === 'ready' ? state.tasks : []
+    const tasksToMove = tasks.filter(
+      (task) => taskIds.includes(task.id) && task.sprint !== sprintId,
+    )
+    setSelectedIds([])
     setError(null)
     try {
-      const { task: saved } = await tasksApi.update(taskId, {
-        sprint: sprintId,
-        list,
-      })
-      patchTask(taskId, saved)
+      await Promise.all(
+        tasksToMove.map(async (task) => {
+          const list =
+            sprint?.status === 'active' ? (task.list ?? firstListId) : null
+          const { task: saved } = await tasksApi.update(task.id, {
+            sprint: sprintId,
+            list,
+          })
+          patchTask(task.id, saved)
+        }),
+      )
     } catch (err) {
-      setError({ title: "Couldn't move task", message: errorMessage(err) })
+      setError({ title: "Couldn't move tasks", message: errorMessage(err) })
     }
   }
 
@@ -130,6 +181,7 @@ function Backlog({
 
   function handleSprintSaved(saved: Sprint) {
     const isNew = sprintForm?.sprint === null
+    const isStarting = sprintForm?.startTaskCount !== undefined
     setSprintForm(undefined)
 
     if (isNew) {
@@ -137,19 +189,9 @@ function Backlog({
     } else {
       replaceSprint(saved)
     }
-  }
 
-  async function startSprint(sprint: Sprint) {
-    setError(null)
-    try {
-      const { sprint: started } = await tasksApi.startSprint(
-        projectId,
-        sprint.id,
-      )
-      replaceSprint(started)
+    if (isStarting) {
       reload()
-    } catch (err) {
-      setError({ title: "Couldn't start sprint", message: errorMessage(err) })
     }
   }
 
@@ -184,7 +226,23 @@ function Backlog({
     <Stack>
       <title>Backlog · Project Management</title>
       <Group justify="space-between">
-        <Title order={2}>Backlog</Title>
+        <Group gap="sm">
+          <Title order={2}>Backlog</Title>
+          {selectedIds.length > 0 && (
+            <Group gap={4}>
+              <Text size="sm" c="dimmed">
+                {selectedIds.length} selected
+              </Text>
+              <Button
+                size="compact-sm"
+                variant="subtle"
+                onClick={() => setSelectedIds([])}
+              >
+                Clear
+              </Button>
+            </Group>
+          )}
+        </Group>
         <Button leftSection={<Plus size={16} />} onClick={createModal.open}>
           New task
         </Button>
@@ -210,7 +268,12 @@ function Backlog({
                   size="xs"
                   variant="default"
                   disabled={hasActiveSprint}
-                  onClick={() => startSprint(sprint)}
+                  onClick={() =>
+                    setSprintForm({
+                      sprint,
+                      startTaskCount: tasksIn(sprint).length,
+                    })
+                  }
                 >
                   Start sprint
                 </Button>
@@ -244,8 +307,9 @@ function Backlog({
           )
         }
         onRetry={retry}
-        onToggleComplete={completeTask}
-        onOpenTask={(task) => setOpenTaskId(task.id)}
+        onSelectTask={selectTask}
+        selectedIds={selectedIds}
+        onRowClick={handleRowClick}
         onDropTask={moveToSprint}
       />
       {openTask && (
@@ -277,6 +341,7 @@ function Backlog({
         <SprintFormModal
           projectId={projectId}
           sprint={sprintForm.sprint}
+          startTaskCount={sprintForm.startTaskCount}
           onClose={() => setSprintForm(undefined)}
           onSaved={handleSprintSaved}
         />
@@ -354,8 +419,9 @@ function BacklogContent({
   sprintActions,
   backlogActions,
   onRetry,
-  onToggleComplete,
-  onOpenTask,
+  onSelectTask,
+  selectedIds,
+  onRowClick,
   onDropTask,
 }: {
   state: TasksState
@@ -363,8 +429,9 @@ function BacklogContent({
   sprintActions: (sprint: Sprint) => ReactNode
   backlogActions: ReactNode
   onRetry: () => void
-  onToggleComplete: (task: Task) => void
-  onOpenTask: (task: Task) => void
+  onSelectTask: (task: Task, event: MouseEvent, sectionTasks: Task[]) => void
+  selectedIds: string[]
+  onRowClick: (task: Task, event: MouseEvent, sectionTasks: Task[]) => void
   onDropTask: (taskId: string, sprint: Sprint | null) => void
 }) {
   if (state.status === 'loading' || sprints === null) {
@@ -393,9 +460,9 @@ function BacklogContent({
     .sort(
       (a, b) => Number(b.status === 'active') - Number(a.status === 'active'),
     )
-  const backlogTasks = state.tasks.filter(
-    (task) => task.sprint === null && task.list === null,
-  )
+  const backlogTasks = state.tasks
+    .filter((task) => task.sprint === null && task.list === null)
+    .sort(doneLast)
 
   return (
     <Stack>
@@ -405,10 +472,13 @@ function BacklogContent({
           title={sprint.name}
           details={<SprintDetails sprint={sprint} />}
           actions={sprintActions(sprint)}
-          tasks={state.tasks.filter((task) => task.sprint === sprint.id)}
+          tasks={state.tasks
+            .filter((task) => task.sprint === sprint.id)
+            .sort(doneLast)}
           emptyText="No tasks in this sprint yet."
-          onToggleComplete={onToggleComplete}
-          onOpenTask={onOpenTask}
+          onSelectTask={onSelectTask}
+          selectedIds={selectedIds}
+          onRowClick={onRowClick}
           onDropTask={(taskId) => onDropTask(taskId, sprint)}
         />
       ))}
@@ -417,8 +487,9 @@ function BacklogContent({
         actions={backlogActions}
         tasks={backlogTasks}
         emptyText="The backlog is empty."
-        onToggleComplete={onToggleComplete}
-        onOpenTask={onOpenTask}
+        onSelectTask={onSelectTask}
+        selectedIds={selectedIds}
+        onRowClick={onRowClick}
         onDropTask={(taskId) => onDropTask(taskId, null)}
       />
     </Stack>
@@ -453,8 +524,9 @@ function TaskSection({
   actions,
   tasks,
   emptyText,
-  onToggleComplete,
-  onOpenTask,
+  onSelectTask,
+  selectedIds,
+  onRowClick,
   onDropTask,
 }: {
   title: string
@@ -462,8 +534,9 @@ function TaskSection({
   actions: ReactNode
   tasks: Task[]
   emptyText: string
-  onToggleComplete: (task: Task) => void
-  onOpenTask: (task: Task) => void
+  onSelectTask: (task: Task, event: MouseEvent, sectionTasks: Task[]) => void
+  selectedIds: string[]
+  onRowClick: (task: Task, event: MouseEvent, sectionTasks: Task[]) => void
   onDropTask: (taskId: string) => void
 }) {
   const [isDragOver, setIsDragOver] = useState(false)
@@ -523,8 +596,9 @@ function TaskSection({
               <TaskRow
                 key={task.id}
                 task={task}
-                onToggleComplete={onToggleComplete}
-                onOpen={onOpenTask}
+                isSelected={selectedIds.includes(task.id)}
+                onSelect={(event) => onSelectTask(task, event, tasks)}
+                onClick={(event) => onRowClick(task, event, tasks)}
               />
             ))}
           </Table.Tbody>
@@ -536,12 +610,14 @@ function TaskSection({
 
 function TaskRow({
   task,
-  onToggleComplete,
-  onOpen,
+  isSelected,
+  onSelect,
+  onClick,
 }: {
   task: Task
-  onToggleComplete: (task: Task) => void
-  onOpen: (task: Task) => void
+  isSelected: boolean
+  onSelect: (event: MouseEvent) => void
+  onClick: (event: MouseEvent) => void
 }) {
   const priority = PRIORITY_LABELS[task.priority]
 
@@ -554,13 +630,24 @@ function TaskRow({
     <Table.Tr
       draggable
       onDragStart={handleDragStart}
-      onClick={() => onOpen(task)}
-      style={{ cursor: 'grab' }}
+      onClick={onClick}
+      style={{ cursor: 'grab', userSelect: 'none' }}
+      bg={isSelected ? 'var(--mantine-primary-color-light)' : undefined}
+      aria-selected={isSelected}
       data-task-id={task.id}
     >
       <Table.Td>
         <Group gap="xs" wrap="nowrap">
-          <CompleteCheckbox task={task} onToggle={onToggleComplete} />
+          <Checkbox
+            size="xs"
+            checked={isSelected}
+            readOnly
+            aria-label={`Select ${task.title}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onSelect(event)
+            }}
+          />
           <TaskTitle task={task} lineClamp={1} />
         </Group>
       </Table.Td>
