@@ -4,7 +4,6 @@ import {
   Drawer,
   Group,
   Tabs,
-  Text,
   TextInput,
   Tooltip,
 } from '@mantine/core'
@@ -24,6 +23,7 @@ import {
 } from './utils/taskForm'
 import classes from './TaskDetailsDrawer.module.css'
 import { TaskFormFields } from './TaskFormFields'
+import { CommentsPanel } from './comments/CommentsPanel'
 import { toggleCompleted } from './utils/toggleCompleted'
 
 interface TaskDetailsDrawerProps {
@@ -43,6 +43,7 @@ export function TaskDetailsDrawer({
 }: TaskDetailsDrawerProps) {
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [tab, setTab] = useState('properties')
 
   const form = useForm<TaskFormValues>({
     mode: 'uncontrolled',
@@ -158,7 +159,10 @@ export function TaskDetailsDrawer({
                 {formError}
               </Alert>
             )}
-            <Tabs defaultValue="properties">
+            <Tabs
+              value={tab}
+              onChange={(value) => setTab(value ?? 'properties')}
+            >
               <Tabs.List grow mb="md">
                 <Tabs.Tab value="properties">Properties</Tabs.Tab>
                 <Tabs.Tab value="comments">Comments</Tabs.Tab>
@@ -167,9 +171,7 @@ export function TaskDetailsDrawer({
                 <TaskFormFields form={form} members={members} />
               </Tabs.Panel>
               <Tabs.Panel value="comments">
-                <Text c="dimmed" ta="center" py="xl">
-                  No comments yet.
-                </Text>
+                {tab === 'comments' && <CommentsPanel taskId={task.id} />}
               </Tabs.Panel>
             </Tabs>
           </Drawer.Body>
