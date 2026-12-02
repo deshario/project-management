@@ -79,6 +79,13 @@ export interface TasksApi {
   lists(projectId: string): Promise<{ lists: TaskList[] }>
   sprints(projectId: string): Promise<{ sprints: Sprint[] }>
   epics(projectId: string): Promise<{ epics: Epic[] }>
+  createEpic(projectId: string, name: string): Promise<{ epic: Epic }>
+  updateEpic(
+    projectId: string,
+    epicId: string,
+    name: string,
+  ): Promise<{ epic: Epic }>
+  deleteEpic(projectId: string, epicId: string): Promise<void>
   createSprint(
     projectId: string,
     input: SprintInput,

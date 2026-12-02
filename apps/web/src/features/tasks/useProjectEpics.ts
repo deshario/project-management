@@ -25,5 +25,5 @@ export function useProjectEpics(projectId: string) {
     }
   }, [projectId])
 
-  return { epics }
+  return { epics, setEpics }
 }

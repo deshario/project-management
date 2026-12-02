@@ -19,6 +19,7 @@ import {
   ChevronsRight,
   FolderKanban,
   Kanban,
+  Layers,
   ListTodo,
   Settings,
   type LucideIcon,
@@ -43,6 +44,7 @@ const projectNav: NavGroup[] = [
     links: [
       { label: 'Board', icon: Kanban, to: '/projects/:projectId/board' },
       { label: 'Backlog', icon: ListTodo, to: '/projects/:projectId/backlog' },
+      { label: 'Epics', icon: Layers, to: '/projects/:projectId/epics' },
     ],
   },
   {
