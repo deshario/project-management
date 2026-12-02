@@ -156,23 +156,21 @@ Base URL: `http://localhost:3000`
 
 ## Epics
 
-| Method | Path                          | Description           | Auth |
-| ------ | ----------------------------- | --------------------- | ---- |
-| POST   | /api/epics                    | Create an epic        | Yes  |
-| GET    | /api/epics/project/:projectId | List epics by project | Yes  |
-| GET    | /api/epics/:id                | Get epic by ID        | Yes  |
-| PATCH  | /api/epics/:id                | Update epic           | Yes  |
-| DELETE | /api/epics/:id                | Delete epic           | Yes  |
+| Method | Path                            | Description        | Auth           |
+| ------ | ------------------------------- | ------------------ | -------------- |
+| GET    | /api/projects/:id/epics         | List project epics | Project member |
+| POST   | /api/projects/:id/epics         | Create an epic     | Project owner  |
+| PATCH  | /api/projects/:id/epics/:epicId | Update an epic     | Project owner  |
+| DELETE | /api/projects/:id/epics/:epicId | Delete an epic     | Project owner  |
 
-### POST /api/epics
+### POST /api/projects/:id/epics
 
 **Request body:**
 
 ```json
 {
   "name": "User Management",
-  "description": "Optional description",
-  "project": "<project_id>"
+  "description": "Optional description"
 }
 ```
 
@@ -180,7 +178,10 @@ Base URL: `http://localhost:3000`
 
 - name: required, 1 to 100 characters
 - description: optional, max 500 characters
-- project: required
+
+Deleting an epic removes it from its tasks. A task's `epic` must belong to the task's project (`EPIC_NOT_FOUND` otherwise); send `"epic": null` to clear it.
+
+**Error codes:** `EPIC_NOT_FOUND`
 
 ---
 

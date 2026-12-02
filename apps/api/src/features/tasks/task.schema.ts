@@ -32,6 +32,7 @@ export const updateTaskSchema = z
     ...taskFields,
     list: z.string().nullable(),
     sprint: z.string().nullable(),
+    epic: z.string().nullable(),
     assignee: z.string().nullable(),
     dueDate: z.string().datetime().nullable(),
     rank: z.string().min(1, 'Rank is required').max(100),

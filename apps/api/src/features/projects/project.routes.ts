@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { rejectInvalidId } from '../../middleware/rejectInvalidId.js'
 import { validateBody } from '../../middleware/validateBody.js'
+import { epicRouter } from '../epics/epic.routes.js'
 import { sprintRouter } from '../sprints/sprint.routes.js'
 import { taskListRouter } from '../taskLists/taskList.routes.js'
 import * as taskController from '../tasks/task.controller.js'
@@ -50,3 +51,4 @@ projectRouter.get(
 )
 projectRouter.use('/:id/lists', taskListRouter)
 projectRouter.use('/:id/sprints', sprintRouter)
+projectRouter.use('/:id/epics', epicRouter)

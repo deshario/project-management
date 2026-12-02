@@ -1,5 +1,6 @@
 import { isObjectIdOrHexString } from 'mongoose'
 import { UserModel } from '../auth/user.model.js'
+import { EpicModel } from '../epics/epic.model.js'
 import { SprintModel } from '../sprints/sprint.model.js'
 import { TaskListModel } from '../taskLists/taskList.model.js'
 import { createDefaultTaskLists } from '../taskLists/taskList.service.js'
@@ -69,6 +70,7 @@ export async function deleteProject(projectId: string) {
     await deleteTasks({ project: projectId })
     await TaskListModel.deleteMany({ project: projectId })
     await SprintModel.deleteMany({ project: projectId })
+    await EpicModel.deleteMany({ project: projectId })
   }
 
   return project
