@@ -78,6 +78,11 @@ export interface TasksApi {
     changes: Partial<SprintInput>,
   ): Promise<{ sprint: Sprint }>
   deleteSprint(projectId: string, sprintId: string): Promise<void>
+  startSprint(projectId: string, sprintId: string): Promise<{ sprint: Sprint }>
+  completeSprint(
+    projectId: string,
+    sprintId: string,
+  ): Promise<{ sprint: Sprint }>
   projectTeam(
     projectId: string,
   ): Promise<{ ownerId: string; members: UserRef[] }>

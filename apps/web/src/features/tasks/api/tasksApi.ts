@@ -25,6 +25,14 @@ export const tasksApi: TasksApi = {
     }),
   deleteSprint: (projectId, sprintId) =>
     request(`/projects/${projectId}/sprints/${sprintId}`, { method: 'DELETE' }),
+  startSprint: (projectId, sprintId) =>
+    request(`/projects/${projectId}/sprints/${sprintId}/start`, {
+      method: 'POST',
+    }),
+  completeSprint: (projectId, sprintId) =>
+    request(`/projects/${projectId}/sprints/${sprintId}/complete`, {
+      method: 'POST',
+    }),
   projectTeam: async (projectId) => {
     const { project } = await request<{
       project: { owner: UserRef; members: UserRef[] }

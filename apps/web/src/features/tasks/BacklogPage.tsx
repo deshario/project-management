@@ -66,10 +66,17 @@ function Backlog({
   const isOwner = ownerId === currentUserId
   const firstListId = [...(lists ?? [])].sort(byRank)[0]?.id ?? null
   const [createOpened, createModal] = useDisclosure(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{
+    title: string
+    message: string
+  } | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [sprintForm, setSprintForm] = useState<{ sprint: Sprint | null }>()
   const [sprintToDelete, setSprintToDelete] = useState<Sprint | null>(null)
+  const [sprintToComplete, setSprintToComplete] = useState<Sprint | null>(null)
+  const hasActiveSprint = (sprints ?? []).some(
+    ({ status }) => status === 'active',
+  )
   const openTask =
     state.status === 'ready'
       ? state.tasks.find(({ id }) => id === openTaskId)
@@ -80,7 +87,7 @@ function Backlog({
     try {
       await toggleCompleted(task, patchTask)
     } catch (err) {
-      setError(errorMessage(err))
+      setError({ title: "Couldn't update task", message: errorMessage(err) })
     }
   }
 
@@ -89,16 +96,51 @@ function Backlog({
     reload()
   }
 
+  function replaceSprint(updated: Sprint) {
+    setSprints((current) =>
+      (current ?? []).map((sprint) =>
+        sprint.id === updated.id ? updated : sprint,
+      ),
+    )
+  }
+
   function handleSprintSaved(saved: Sprint) {
     const isNew = sprintForm?.sprint === null
     setSprintForm(undefined)
-    setSprints((current) =>
-      isNew
-        ? [...(current ?? []), saved]
-        : (current ?? []).map((sprint) =>
-            sprint.id === saved.id ? saved : sprint,
-          ),
+
+    if (isNew) {
+      setSprints((current) => [...(current ?? []), saved])
+    } else {
+      replaceSprint(saved)
+    }
+  }
+
+  async function startSprint(sprint: Sprint) {
+    setError(null)
+    try {
+      const { sprint: started } = await tasksApi.startSprint(
+        projectId,
+        sprint.id,
+      )
+      replaceSprint(started)
+      reload()
+    } catch (err) {
+      setError({ title: "Couldn't start sprint", message: errorMessage(err) })
+    }
+  }
+
+  async function completeSprint() {
+    if (!sprintToComplete) {
+      return
+    }
+
+    const { sprint: completed } = await tasksApi.completeSprint(
+      projectId,
+      sprintToComplete.id,
     )
+    replaceSprint(completed)
+    setSprintToComplete(null)
+    reload()
   }
 
   async function deleteSprint() {
@@ -126,11 +168,11 @@ function Backlog({
       {error && (
         <Alert
           color="red"
-          title="Couldn't update task"
+          title={error.title}
           withCloseButton
           onClose={() => setError(null)}
         >
-          {error}
+          {error.message}
         </Alert>
       )}
       <BacklogContent
@@ -138,11 +180,31 @@ function Backlog({
         sprints={sprints}
         sprintActions={(sprint) =>
           isOwner && (
-            <SprintMenu
-              sprint={sprint}
-              onEdit={() => setSprintForm({ sprint })}
-              onDelete={() => setSprintToDelete(sprint)}
-            />
+            <Group gap="xs" wrap="nowrap">
+              {sprint.status === 'planning' ? (
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={hasActiveSprint}
+                  onClick={() => startSprint(sprint)}
+                >
+                  Start sprint
+                </Button>
+              ) : (
+                <Button
+                  size="xs"
+                  variant="default"
+                  onClick={() => setSprintToComplete(sprint)}
+                >
+                  Complete sprint
+                </Button>
+              )}
+              <SprintMenu
+                sprint={sprint}
+                onEdit={() => setSprintForm({ sprint })}
+                onDelete={() => setSprintToDelete(sprint)}
+              />
+            </Group>
           )
         }
         backlogActions={
@@ -206,6 +268,19 @@ function Backlog({
         confirmLabel="Delete sprint"
         onConfirm={deleteSprint}
         onClose={() => setSprintToDelete(null)}
+      />
+      <ConfirmModal
+        opened={sprintToComplete !== null}
+        title="Complete sprint"
+        message={
+          <>
+            Complete <b>{sprintToComplete?.name}</b>? Finished tasks stay in the
+            sprint, and unfinished tasks go back to the backlog.
+          </>
+        }
+        confirmLabel="Complete sprint"
+        onConfirm={completeSprint}
+        onClose={() => setSprintToComplete(null)}
       />
     </Stack>
   )
