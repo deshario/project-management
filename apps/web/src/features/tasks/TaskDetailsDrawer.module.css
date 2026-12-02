@@ -16,3 +16,26 @@
 .titleWrapper:focus-within .titleSection {
   visibility: hidden;
 }
+
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.commentsPanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}

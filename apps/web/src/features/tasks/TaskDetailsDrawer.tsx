@@ -99,7 +99,8 @@ export function TaskDetailsDrawer({
           !confirmingDelete && !confirmingCommentDelete && onClose()
         }
         position="right"
-        size="50%"
+        size="40%"
+        classNames={{ content: classes.content, body: classes.body }}
       >
         <Drawer.Overlay />
         <Drawer.Content>
@@ -163,6 +164,7 @@ export function TaskDetailsDrawer({
               </Alert>
             )}
             <Tabs
+              className={classes.tabs}
               value={tab}
               onChange={(value) => setTab(value ?? 'properties')}
             >
@@ -173,7 +175,7 @@ export function TaskDetailsDrawer({
               <Tabs.Panel value="properties">
                 <TaskFormFields form={form} members={members} />
               </Tabs.Panel>
-              <Tabs.Panel value="comments">
+              <Tabs.Panel value="comments" className={classes.commentsPanel}>
                 {tab === 'comments' && (
                   <CommentsPanel
                     taskId={task.id}
