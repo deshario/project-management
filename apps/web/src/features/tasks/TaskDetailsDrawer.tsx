@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Alert,
   Drawer,
+  FocusTrap,
   Group,
   Tabs,
   TextInput,
@@ -104,6 +105,7 @@ export function TaskDetailsDrawer({
       >
         <Drawer.Overlay />
         <Drawer.Content>
+          <FocusTrap.InitialFocus />
           <Drawer.Header>
             <Group gap={0} wrap="nowrap" miw={0}>
               <Tooltip label={doneLabel}>
