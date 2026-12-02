@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { tasksApi } from './api/tasksApi'
-import type { Epic } from './api/types'
+import type { ProjectEpic } from './api/types'
 
 export function useProjectEpics(projectId: string) {
-  const [epics, setEpics] = useState<Epic[]>([])
+  const [epics, setEpics] = useState<ProjectEpic[]>([])
 
   useEffect(() => {
     let cancelled = false

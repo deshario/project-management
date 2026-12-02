@@ -1,15 +1,23 @@
-import { Alert, Button, Group, Modal, Stack, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  Stack,
+  TextInput,
+  Textarea,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { errorMessage } from '@shared/api/errorMessage'
 import { tasksApi } from '../api/tasksApi'
-import type { Epic } from '../api/types'
+import type { EpicInput, ProjectEpic } from '../api/types'
 
 interface EpicFormModalProps {
   projectId: string
-  epic: Epic | null
+  epic: ProjectEpic | null
   onClose: () => void
-  onSaved: (epic: Epic) => void
+  onSaved: (epic: ProjectEpic) => void
 }
 
 export function EpicFormModal({
@@ -22,19 +30,22 @@ export function EpicFormModal({
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({
     mode: 'uncontrolled',
-    initialValues: { name: epic?.name ?? '' },
+    initialValues: {
+      name: epic?.name ?? '',
+      description: epic?.description ?? '',
+    },
     validate: {
       name: (value) => (value.trim() ? null : 'Epic name is required'),
     },
   })
 
-  async function handleSubmit({ name }: { name: string }) {
+  async function handleSubmit(values: EpicInput) {
     setSubmitting(true)
     setFormError(null)
     try {
       const { epic: saved } = epic
-        ? await tasksApi.updateEpic(projectId, epic.id, name)
-        : await tasksApi.createEpic(projectId, name)
+        ? await tasksApi.updateEpic(projectId, epic.id, values)
+        : await tasksApi.createEpic(projectId, values)
       onSaved(saved)
     } catch (err) {
       setFormError(errorMessage(err))
@@ -46,7 +57,7 @@ export function EpicFormModal({
     <Modal
       opened
       onClose={() => !submitting && onClose()}
-      title={epic ? 'Rename epic' : 'New epic'}
+      title={epic ? 'Edit epic' : 'New epic'}
     >
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack>
@@ -58,6 +69,14 @@ export function EpicFormModal({
             maxLength={100}
             key={form.key('name')}
             {...form.getInputProps('name')}
+          />
+          <Textarea
+            label="Description"
+            autosize
+            minRows={3}
+            maxLength={500}
+            key={form.key('description')}
+            {...form.getInputProps('description')}
           />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose} disabled={submitting}>

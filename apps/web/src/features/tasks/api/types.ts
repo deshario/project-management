@@ -24,6 +24,12 @@ export interface Epic {
   name: string
 }
 
+export interface ProjectEpic extends Epic {
+  description: string
+}
+
+export type EpicInput = Pick<ProjectEpic, 'name' | 'description'>
+
 export interface TaskList {
   id: string
   name: string
@@ -78,13 +84,16 @@ export interface TasksApi {
   remove(id: string): Promise<void>
   lists(projectId: string): Promise<{ lists: TaskList[] }>
   sprints(projectId: string): Promise<{ sprints: Sprint[] }>
-  epics(projectId: string): Promise<{ epics: Epic[] }>
-  createEpic(projectId: string, name: string): Promise<{ epic: Epic }>
+  epics(projectId: string): Promise<{ epics: ProjectEpic[] }>
+  createEpic(
+    projectId: string,
+    input: EpicInput,
+  ): Promise<{ epic: ProjectEpic }>
   updateEpic(
     projectId: string,
     epicId: string,
-    name: string,
-  ): Promise<{ epic: Epic }>
+    input: EpicInput,
+  ): Promise<{ epic: ProjectEpic }>
   deleteEpic(projectId: string, epicId: string): Promise<void>
   createSprint(
     projectId: string,

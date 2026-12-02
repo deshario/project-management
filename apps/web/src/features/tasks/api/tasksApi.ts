@@ -14,15 +14,15 @@ export const tasksApi: TasksApi = {
   lists: (projectId) => request(`/projects/${projectId}/lists`),
   sprints: (projectId) => request(`/projects/${projectId}/sprints`),
   epics: (projectId) => request(`/projects/${projectId}/epics`),
-  createEpic: (projectId, name) =>
+  createEpic: (projectId, input) =>
     request(`/projects/${projectId}/epics`, {
       method: 'POST',
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(input),
     }),
-  updateEpic: (projectId, epicId, name) =>
+  updateEpic: (projectId, epicId, input) =>
     request(`/projects/${projectId}/epics/${epicId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(input),
     }),
   deleteEpic: (projectId, epicId) =>
     request(`/projects/${projectId}/epics/${epicId}`, { method: 'DELETE' }),

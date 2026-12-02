@@ -14,7 +14,7 @@ import { useParams } from 'react-router'
 import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from '../api/tasksApi'
-import type { Epic } from '../api/types'
+import type { ProjectEpic } from '../api/types'
 import { useProjectEpics } from '../useProjectEpics'
 import { useProjectTeam } from '../useProjectTeam'
 import { EpicFormModal } from './EpicFormModal'
@@ -31,11 +31,11 @@ function Epics({ projectId }: { projectId: string }) {
   const currentUser = useCurrentUser()
   const { ownerId } = useProjectTeam(projectId)
   const { epics, setEpics } = useProjectEpics(projectId)
-  const [epicForm, setEpicForm] = useState<{ epic: Epic | null }>()
-  const [epicToDelete, setEpicToDelete] = useState<Epic | null>(null)
+  const [epicForm, setEpicForm] = useState<{ epic: ProjectEpic | null }>()
+  const [epicToDelete, setEpicToDelete] = useState<ProjectEpic | null>(null)
   const isOwner = ownerId === currentUser.id
 
-  function handleSaved(saved: Epic) {
+  function handleSaved(saved: ProjectEpic) {
     setEpics((current) =>
       epicForm?.epic
         ? current.map((epic) => (epic.id === saved.id ? saved : epic))
@@ -80,6 +80,11 @@ function Epics({ projectId }: { projectId: string }) {
                 <Table.Tr key={epic.id}>
                   <Table.Td>
                     <Text size="sm">{epic.name}</Text>
+                    {epic.description && (
+                      <Text size="xs" c="dimmed" lineClamp={2}>
+                        {epic.description}
+                      </Text>
+                    )}
                   </Table.Td>
                   {isOwner && (
                     <Table.Td w={60} ta="right">
@@ -98,7 +103,7 @@ function Epics({ projectId }: { projectId: string }) {
                             leftSection={<Pencil size={14} />}
                             onClick={() => setEpicForm({ epic })}
                           >
-                            Rename epic
+                            Edit epic
                           </Menu.Item>
                           <Menu.Item
                             color="red"
