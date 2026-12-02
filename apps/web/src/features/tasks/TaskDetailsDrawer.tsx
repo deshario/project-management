@@ -157,6 +157,7 @@ export function TaskDetailsDrawer({
                   <Trash2 size={18} />
                 </ActionIcon>
               </Tooltip>
+              <Drawer.CloseButton size="lg" aria-label="Close task" />
             </Group>
           </Drawer.Header>
           <Drawer.Body>
