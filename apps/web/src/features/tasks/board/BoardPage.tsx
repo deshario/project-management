@@ -210,7 +210,7 @@ function Board({ projectId }: { projectId: string }) {
   const openTask = state.tasks.find(({ id }) => id === openTaskId)
 
   return (
-    <Stack>
+    <Stack h="calc(100dvh - 56px - 2 * var(--mantine-spacing-md))">
       <title>Board · Project Management</title>
       <Group justify="space-between" gap="sm">
         <Group gap="sm" align="baseline">
@@ -252,7 +252,11 @@ function Board({ projectId }: { projectId: string }) {
         </Alert>
       )}
       {activeSprint ? (
-        <ScrollArea type="auto" offsetScrollbars>
+        <ScrollArea
+          type="hover"
+          scrollbarSize={6}
+          style={{ flex: 1, minHeight: 0 }}
+        >
           <Group align="flex-start" wrap="nowrap" gap="md">
             {sortedLists.map((list, index) => (
               <BoardColumn
