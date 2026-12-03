@@ -5,8 +5,10 @@ import {
   Group,
   Loader,
   ScrollArea,
+  Select,
   Stack,
   Text,
+  TextInput,
 } from '@mantine/core'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -14,13 +16,14 @@ import { useCurrentUser } from '@shared/auth/useCurrentUser'
 import { errorMessage } from '@shared/api/errorMessage'
 import { ConfirmModal } from '@shared/components/ConfirmModal'
 import { tasksApi } from '../api/tasksApi'
-import type { Task, TaskList } from '../api/types'
+import type { Task, TaskList, TaskPriority } from '../api/types'
 import { useProjectSprints } from '../backlog/useProjectSprints'
 import { AddListColumn } from './AddListColumn'
 import { BoardColumn } from './BoardColumn'
 import { CreateTaskModal } from '../CreateTaskModal'
 import { ListHeader } from './ListHeader'
 import { TaskDetailsDrawer } from '../TaskDetailsDrawer'
+import { PRIORITY_LABELS } from '../utils/taskLabels'
 import { shortDateFormat } from '../utils/dateFormat'
 import { byRank, rankBetween } from '../utils/ranking'
 import { toggleCompleted } from '../utils/toggleCompleted'
@@ -29,6 +32,10 @@ import { useProjectTasks } from '../useProjectTasks'
 import { useProjectTeam } from '../useProjectTeam'
 import { PageTitle } from '@shared/components/PageTitle'
 import { pageIcons } from '@shared/pageIcons'
+
+const PRIORITY_FILTER_OPTIONS = Object.entries(PRIORITY_LABELS).map(
+  ([value, { label }]) => ({ value, label }),
+)
 
 interface BoardError {
   title: string
@@ -52,6 +59,10 @@ function Board({ projectId }: { projectId: string }) {
   const [error, setError] = useState<BoardError | null>(null)
   const [listToDelete, setListToDelete] = useState<TaskList | null>(null)
   const [addToListId, setAddToListId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | null>(
+    null,
+  )
   const isOwner = ownerId === currentUser.id
   const sortedLists = [...(lists ?? [])].sort(byRank)
 
@@ -63,6 +74,10 @@ function Board({ projectId }: { projectId: string }) {
           )
           .sort(byRank)
       : []
+
+  const matchesFilters = (task: Task) =>
+    task.title.toLowerCase().includes(search.trim().toLowerCase()) &&
+    (priorityFilter === null || task.priority === priorityFilter)
 
   async function run(title: string, action: () => Promise<void>) {
     setError(null)
@@ -197,14 +212,34 @@ function Board({ projectId }: { projectId: string }) {
   return (
     <Stack>
       <title>Board · Project Management</title>
-      <Group gap="sm" align="baseline">
-        <PageTitle icon={pageIcons.board}>Board</PageTitle>
-        {activeSprint && (
-          <Text c="dimmed">
-            {activeSprint.name}
-            {sprintDates && ` · ${sprintDates}`}
-          </Text>
-        )}
+      <Group justify="space-between" gap="sm">
+        <Group gap="sm" align="baseline">
+          <PageTitle icon={pageIcons.board}>Board</PageTitle>
+          {activeSprint && (
+            <Text c="dimmed">
+              {activeSprint.name}
+              {sprintDates && ` · ${sprintDates}`}
+            </Text>
+          )}
+        </Group>
+        <Group gap="sm">
+          <TextInput
+            placeholder="Search tasks"
+            aria-label="Search tasks"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+          <Select
+            placeholder="All priorities"
+            aria-label="Filter by priority"
+            data={PRIORITY_FILTER_OPTIONS}
+            value={priorityFilter}
+            onChange={(value) =>
+              setPriorityFilter(value as TaskPriority | null)
+            }
+            clearable
+          />
+        </Group>
       </Group>
       {error && (
         <Alert
@@ -223,14 +258,14 @@ function Board({ projectId }: { projectId: string }) {
               <BoardColumn
                 key={list.id}
                 list={list}
-                tasks={tasksIn(list.id)}
+                tasks={tasksIn(list.id).filter(matchesFilters)}
                 onDropTask={moveTask}
                 onToggleComplete={completeTask}
                 onOpenTask={(task) => setOpenTaskId(task.id)}
                 header={
                   <ListHeader
                     list={list}
-                    taskCount={tasksIn(list.id).length}
+                    taskCount={tasksIn(list.id).filter(matchesFilters).length}
                     canManage={isOwner}
                     canMoveLeft={index > 0}
                     canMoveRight={index < sortedLists.length - 1}
